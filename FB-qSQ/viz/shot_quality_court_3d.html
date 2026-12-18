@@ -1,0 +1,2517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shot Quality Court 3D · Full Court / Possession Progress</title>
+<style>
+:root{
+  --bg:#05090f; --panel:#0c141f; --panel2:#111c29; --panel3:#0f1926;
+  --line:rgba(255,255,255,.075); --line2:rgba(255,255,255,.13);
+  --ink:#eaf1fa; --dim:#8ea0b8; --mute:#66788e; --acc:#ffc72c;
+  --good:#10b981; --bad:#ef4444; --blue:#60a5fa;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}
+body{padding:0 20px 26px;
+  background:radial-gradient(1100px 680px at 14% -12%,rgba(255,199,44,.065),transparent 62%),
+             radial-gradient(900px 600px at 100% 0,rgba(96,165,250,.045),transparent 60%),
+             var(--bg)}
+button{font-family:inherit}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  max-width:1740px;margin:0 auto;padding:15px 2px 12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim);white-space:nowrap}
+.brand b{color:var(--ink);font-size:16px;font-weight:650;letter-spacing:.01em}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 13px var(--acc)}
+.brand .sub{font-family:Consolas,monospace;font-size:10px;letter-spacing:.14em;color:#5d6f86;
+  border-left:1px solid var(--line2);padding-left:10px}
+.gamebar{display:flex;align-items:center;gap:10px;min-width:0;font-size:11.5px;color:var(--dim)}
+.gameid{font-family:Consolas,monospace;font-size:11px;color:#ffe6a3;background:rgba(255,199,44,.1);
+  border:1px solid rgba(255,199,44,.34);border-radius:7px;padding:5px 8px;white-space:nowrap}
+.teams{white-space:nowrap;color:#9aabc0}
+.actions{display:flex;gap:8px}
+.chip{background:var(--panel);color:var(--dim);border:1px solid var(--line2);border-radius:10px;
+  padding:8px 13px;font-size:12px;cursor:pointer;transition:.16s}
+.chip:hover{color:#ffe6a3;border-color:rgba(255,199,44,.55);background:rgba(255,199,44,.07)}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 520px;gap:15px;max-width:1740px;margin:0 auto;
+  align-items:start}
+.stage{background:linear-gradient(180deg,#0d1622,#0a111a);border:1px solid var(--line);
+  border-radius:17px;padding:10px;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.25)}
+.stage-body{position:relative;height:clamp(360px,52vh,620px);border-radius:11px;overflow:hidden;
+  background:#04070b;border:1px solid rgba(255,255,255,.045)}
+#court3d{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#court3d.grabbing{cursor:grabbing}
+.camrow{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;z-index:3}
+.cam{background:rgba(9,15,23,.8);border:1px solid rgba(255,255,255,.14);color:#c9d6e6;
+  border-radius:8px;padding:5px 9px;font-size:11px;cursor:pointer;backdrop-filter:blur(7px);transition:.16s}
+.cam:hover{border-color:rgba(255,199,44,.6);color:#ffe6a3}
+.cam.active{background:rgba(255,199,44,.18);border-color:rgba(255,199,44,.68);color:#ffe6a3}
+.legend{position:absolute;right:10px;top:10px;background:rgba(9,15,23,.72);
+  border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:6px 9px;font-size:10.5px;
+  color:#9fb0c6;display:flex;gap:11px;align-items:center;backdrop-filter:blur(7px);z-index:3}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.legend .sq{color:#ffe6a3;font-family:Consolas,monospace;font-size:10px;border-left:1px solid var(--line2);
+  padding-left:10px}
+.gatehint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) translateY(7px);
+  display:flex;align-items:center;gap:8px;background:rgba(8,13,20,.86);border:1px solid rgba(255,199,44,.5);
+  color:#ffe6a3;border-radius:9px;padding:7px 12px;font-size:11.5px;opacity:0;pointer-events:none;
+  transition:.22s;backdrop-filter:blur(7px);z-index:4;white-space:nowrap}
+.gatehint.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.gatehint.off{border-color:rgba(148,163,184,.3);color:#9aa9bc}
+.gatehint .pulse{width:6px;height:6px;border-radius:50%;background:var(--acc);
+  box-shadow:0 0 0 0 rgba(255,199,44,.6);animation:pulse 1.8s infinite}
+.gatehint.off .pulse{background:#64748b;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,199,44,.55)}70%{box-shadow:0 0 0 7px rgba(255,199,44,0)}100%{box-shadow:0 0 0 0 rgba(255,199,44,0)}}
+
+.transport{padding:10px 4px 1px}
+.levelrow{display:flex;align-items:center;gap:9px;padding:3px 0}
+.levelkey{width:34px;flex:0 0 34px;font-size:10px;letter-spacing:.13em;color:#64768c}
+.periods{display:flex;gap:5px;flex-wrap:wrap}
+.period{background:var(--panel2);border:1px solid var(--line);color:#96a7bb;border-radius:8px;
+  padding:5px 8px;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:.15s}
+.period:hover:not(:disabled){border-color:rgba(255,199,44,.5);color:#ffe6a3}
+.period.active{background:rgba(255,199,44,.14);border-color:rgba(255,199,44,.66);color:#ffe6a3}
+.period:disabled{opacity:.35;cursor:not-allowed}
+.period .cnt{font-family:Consolas,monospace;font-size:9.5px;color:#63758b}
+.period.active .cnt{color:#ffc72c}
+.levelmeta{margin-left:auto;font-size:10.5px;color:#66798f;white-space:nowrap}
+.possessions{display:flex;gap:6px;overflow-x:auto;padding:2px 0 5px;min-height:33px;scrollbar-width:thin}
+.possessions::-webkit-scrollbar{height:5px}
+.possessions::-webkit-scrollbar-thumb{background:#26364b;border-radius:3px}
+.poss{flex:0 0 auto;display:flex;align-items:center;gap:5px;background:var(--panel2);
+  border:1px solid var(--line);color:#9badc1;border-radius:8px;padding:4px 7px 4px 5px;
+  font-size:10.5px;cursor:pointer;transition:.14s}
+.poss:hover{border-color:rgba(255,199,44,.45);color:#ffe6a3}
+.poss.active{border-color:rgba(255,199,44,.72);background:rgba(255,199,44,.1);color:#fff0bd;
+  box-shadow:inset 0 0 0 1px rgba(255,199,44,.12)}
+.poss .pt{font-size:9px;font-weight:700;border-radius:4px;padding:1px 4px;line-height:1.5}
+.poss.home .pt{background:rgba(255,199,44,.17);color:#ffe08a}
+.poss.away .pt{background:rgba(96,165,250,.15);color:#bcd8ff}
+.poss .pn{font-family:Consolas,monospace;color:#c9d7e6;font-size:10px}
+.poss .pc{font-family:Consolas,monospace;color:#63768c;font-size:9.5px}
+.poss .pd{width:5px;height:5px;border-radius:50%;display:inline-block}
+.poss .pd.made{background:var(--good);box-shadow:0 0 5px rgba(16,185,129,.5)}
+.poss .pd.miss{background:#64748b}
+.poss .pd.unknown{background:#3f5064}
+.scrub{padding:7px 1px 0}
+.scrubhead{display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+  font-size:11px;color:#8396ac;padding:0 3px}
+.scrubhead #possLabel{color:#d7e2ef;font-weight:600;font-size:11.5px;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.scrubhead #frameReadout{font-family:Consolas,monospace;font-size:10.5px;color:#66798f;white-space:nowrap}
+.seek{position:relative;height:46px;margin:2px 2px 0}
+#timeline{position:absolute;left:0;right:0;bottom:9px;appearance:none;-webkit-appearance:none;
+  width:100%;height:6px;border-radius:4px;outline:none;
+  cursor:pointer;background:linear-gradient(90deg,var(--acc) 0 var(--p,0%),#233146 var(--p,0%) 100%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+#timeline::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;
+  background:#ffc72c;border:2px solid #08101a;box-shadow:0 0 0 2px rgba(255,199,44,.28);cursor:grab}
+#timeline::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#ffc72c;
+  border:2px solid #08101a;box-shadow:0 0 0 2px rgba(255,199,44,.28);cursor:grab}
+.shotmark{position:absolute;bottom:9px;left:0;width:2px;height:25px;border-radius:1px;
+  background:linear-gradient(180deg,rgba(255,199,44,.2),#ffc72c);opacity:.95;pointer-events:none;
+  transform:translateX(-1px);display:none;box-shadow:0 0 9px rgba(255,199,44,.42)}
+.shotmark::after{content:"";position:absolute;left:50%;bottom:-4px;width:7px;height:7px;
+  transform:translateX(-50%) rotate(45deg);background:#ffc72c;border:1px solid #07162e;border-radius:1px}
+.shotlabel{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);
+  background:#ffc72c;color:#06152d;border:1px solid rgba(255,255,255,.42);border-radius:5px;
+  padding:3px 8px;font-family:"Microsoft YaHei",sans-serif;font-size:10.5px;font-weight:800;
+  line-height:1.25;white-space:nowrap;letter-spacing:.02em;box-shadow:0 3px 10px rgba(0,0,0,.42);
+  pointer-events:auto;cursor:pointer;transition:filter .15s}
+.shotlabel:hover{filter:brightness(1.12)}
+.shotlabel::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+  border:3px solid transparent;border-top-color:#ffc72c}
+.snapmark{position:absolute;bottom:9px;left:0;width:2px;height:17px;border-radius:1px;
+  background:linear-gradient(180deg,rgba(96,165,250,.2),#60a5fa);opacity:.95;pointer-events:none;
+  transform:translateX(-1px);display:none;box-shadow:0 0 8px rgba(96,165,250,.4)}
+.snaplabel{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);
+  background:rgba(7,22,46,.96);color:#bfdbfe;border:1px solid rgba(96,165,250,.7);border-radius:5px;
+  padding:2px 5px;font-family:"Microsoft YaHei",sans-serif;font-size:9px;font-weight:700;
+  line-height:1.25;white-space:nowrap;letter-spacing:.02em;box-shadow:0 3px 9px rgba(0,0,0,.4);
+  pointer-events:none}
+.snaplabel::after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);
+  border:3px solid transparent;border-top-color:#60a5fa}
+.transportrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 1px 2px}
+.navbtns{display:flex;gap:5px}
+.navbtns button{background:var(--panel2);border:1px solid var(--line2);color:var(--ink);border-radius:8px;
+  padding:7px 11px;font-size:12px;cursor:pointer;transition:.15s;min-width:35px}
+.navbtns button:hover{border-color:rgba(255,199,44,.55);background:#152233}
+#play{min-width:62px}
+#play.on{background:rgba(255,199,44,.16);border-color:rgba(255,199,44,.7);color:#ffe6a3}
+.clockmeta{font-family:Consolas,monospace;font-size:10.5px;color:#6e8198;margin-left:3px;white-space:nowrap}
+.grow{flex:1;min-width:6px}
+.spdgroup{display:flex;gap:4px}
+.spd{background:transparent;border:1px solid var(--line);color:#71849a;border-radius:7px;
+  padding:5px 7px;font-size:10.5px;cursor:pointer}
+.spd:hover{color:#c9d7e6;border-color:var(--line2)}
+.spd.active{color:#ffe6a3;border-color:rgba(255,199,44,.6);background:rgba(255,199,44,.08)}
+.opt{font-size:10.5px;color:#7f92a8;display:flex;align-items:center;gap:4px;cursor:pointer;
+  white-space:nowrap;user-select:none}
+.opt input{accent-color:var(--acc);width:12px;height:12px;margin:0}
+
+aside{display:flex;flex-direction:column;gap:11px;position:sticky;top:12px;
+  max-height:calc(100vh - 24px);overflow-y:auto;overflow-x:hidden;padding-right:3px;scrollbar-width:thin}
+aside::-webkit-scrollbar{width:6px}
+aside::-webkit-scrollbar-thumb{background:#223147;border-radius:3px}
+.card{background:linear-gradient(180deg,#0d1724,#0b131d);border:1px solid var(--line);
+  border-radius:13px;padding:12px 13px;flex:0 0 auto}
+.card-h{font-size:10.5px;color:#7e91a7;display:flex;justify-content:space-between;align-items:baseline;
+  margin-bottom:8px;letter-spacing:.045em}
+.card-h span{font-family:Consolas,monospace;font-size:9.5px;color:#5f7288}
+.playerfeaturecard{border-color:rgba(255,199,44,.24);background:linear-gradient(180deg,#101a29,#0c141f)}
+.playerchips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+.pchip{display:flex;align-items:center;gap:4px;background:var(--panel2);border:1px solid var(--line);
+  color:#9fb0c5;border-radius:7px;padding:4px 6px;font-size:9.5px;cursor:pointer;transition:.14s}
+.pchip:hover{border-color:rgba(255,199,44,.48);color:#ffe6a3}
+.pchip.active{background:rgba(255,199,44,.13);border-color:rgba(255,199,44,.68);color:#ffe6a3}
+.pchip b{font-family:Consolas,monospace;font-size:10px;color:#e5edf7}
+.pchip.active b{color:#ffc72c}
+.pchip span{font-size:8.5px;color:#6f8298}
+.pchip em{font-style:normal;font-family:Consolas,monospace;font-size:9px;color:#8fa2b8}
+.pchip.active em{color:#ffd76a}
+.pfsummary{display:flex;justify-content:space-between;align-items:center;gap:9px}
+.pfplayer{display:flex;align-items:center;gap:7px;min-width:0}
+.pfjersey{font-family:Consolas,monospace;font-size:11px;font-weight:700;color:#07162e;
+  background:#ffc72c;border-radius:5px;padding:3px 6px;flex:0 0 auto}
+.pfplayer b{display:block;font-size:11.5px;color:#e3edf8;font-weight:600;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfplayer em{display:block;font-style:normal;font-size:9px;color:#71849a;line-height:1.35}
+.pfscore{text-align:right;flex:0 0 auto}
+.pfscore span{display:block;font-size:8.5px;color:#6d8096}
+.pfscore b{font-family:Consolas,monospace;font-size:21px;line-height:1.1;color:#ffc72c}
+.pfz{font-family:Consolas,monospace;font-size:9px;color:#65798f;margin:3px 0 7px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pfwrap{max-height:310px;margin-top:5px}
+.pftable td{padding:4px 4px;font-size:9.2px}
+.pftable .fname{font-size:9.8px}
+.pftable .fraw{font-size:8px}
+.pftable .num{font-family:Consolas,monospace;color:#a8b9cc;font-size:9px}
+.pftable .zval{font-family:Consolas,monospace;color:#778ba2;font-size:9px}
+.pftable .contrib{font-family:Consolas,monospace;font-weight:600;font-size:9px}
+.pftable .contrib.pos{color:#ffc72c}
+.pftable .contrib.neg{color:#60a5fa}
+.pftable .contrib.zero{color:#5f7288}
+.pftable tr.intercept td{background:rgba(255,199,44,.045);border-top:1px solid rgba(255,199,44,.18)}
+.teamline{display:flex;align-items:center;gap:7px;margin-bottom:9px;min-width:0}
+.teambadge{font-size:10px;font-weight:700;border-radius:5px;padding:3px 7px;flex:0 0 auto}
+.teambadge.home{background:rgba(255,199,44,.16);color:#ffe08a;border:1px solid rgba(255,199,44,.38)}
+.teambadge.away{background:rgba(96,165,250,.13);color:#bcd8ff;border:1px solid rgba(96,165,250,.34)}
+.teamline b{font-size:12.5px;color:#e4edf7;font-weight:600;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;flex:1;min-width:0}
+.outcome{font-size:10px;border-radius:5px;padding:2px 6px;white-space:nowrap;flex:0 0 auto;
+  border:1px solid var(--line2);color:#8fa2b7}
+.outcome.made{color:#6ee7b7;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08)}
+.outcome.miss{color:#cbd5e1;border-color:rgba(148,163,184,.3);background:rgba(148,163,184,.06)}
+.shotgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.shotgrid>div{background:var(--panel2);border:1px solid rgba(255,255,255,.045);border-radius:8px;
+  padding:6px 8px;min-width:0}
+.shotgrid span{display:block;font-size:9px;color:#617389;margin-bottom:2px}
+.shotgrid b{display:block;font-size:11.5px;color:#dce6f2;font-weight:600;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.stateline{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:9px;
+  padding-top:8px;border-top:1px solid rgba(255,255,255,.055);font-size:10.5px;color:#8194aa}
+#state{color:#ffc72c;font-size:10.5px;line-height:1.4}
+.gatelabel{font-size:9.5px;color:#657990;white-space:nowrap}
+.gatelabel.on{color:#6ee7b7}
+.gatelabel.wait{color:#eab308}
+.hud{display:flex;gap:7px;margin-bottom:9px}
+.hud>div{flex:1;background:var(--panel2);border-radius:8px;padding:6px 8px}
+.hud span{display:block;font-size:9px;color:#617389}
+.hud b{font-size:16px;font-family:Consolas,monospace}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.list li{position:relative;display:flex;align-items:center;gap:6px;background:var(--panel2);
+  border:1px solid transparent;border-radius:7px;padding:5px 7px 7px;font-size:11px;overflow:hidden}
+.list li.on{border-color:rgba(255,199,44,.46);background:rgba(255,199,44,.085)}
+.jn{font-weight:700;font-family:Consolas,monospace;min-width:23px;color:#dbe6f2;font-size:10.5px}
+.tag{font-size:8.5px;color:#90a3b8;border:1px solid rgba(255,255,255,.13);border-radius:4px;padding:0 3px;
+  white-space:nowrap}
+li.on .tag{color:#ffe6a3;border-color:rgba(255,199,44,.5)}
+.meta{color:#72859b;font-size:9.8px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .ref{font-style:normal;color:#53657a}
+.qv{font-family:Consolas,monospace;font-weight:700;font-size:12px}
+.qv.low{color:#7c8aa0}.qv.mid{color:#eab308}.qv.good{color:#ffc72c}.qv.high{color:#10b981}.qv.none{color:#4b5563}
+.list .bar{position:absolute;left:0;bottom:0;height:2px;border-radius:2px;opacity:.85}
+.featurecard{padding-bottom:10px}
+.modeltabs{display:flex;gap:5px;margin-bottom:7px}
+.modeltab{flex:1;background:var(--panel2);border:1px solid var(--line);color:#8699ae;border-radius:8px;
+  padding:6px 7px;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.modeltab b{font-family:Consolas,monospace;font-size:9px;color:#617389;font-weight:600}
+.modeltab.active{background:rgba(255,199,44,.11);border-color:rgba(255,199,44,.55);color:#ffe6a3}
+.modeltab.active b{color:#ffc72c}
+.modelmeta{font-size:9.5px;line-height:1.55;color:#6d8096;margin-bottom:7px}
+.modelmeta b{color:#a9bbcf;font-weight:600}
+.ftablewrap{max-height:min(48vh,530px);overflow:auto;border:1px solid var(--line);border-radius:8px;
+  scrollbar-width:thin}
+.ftablewrap::-webkit-scrollbar{width:5px;height:5px}
+.ftablewrap::-webkit-scrollbar-thumb{background:#26364b;border-radius:3px}
+.ftable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.8px}
+.ftable thead th{position:sticky;top:0;z-index:2;background:#101b29;color:#6d8096;font-weight:600;
+  padding:6px 5px;text-align:right;border-bottom:1px solid var(--line2);font-size:9px;letter-spacing:.03em}
+.ftable thead th:first-child{text-align:left;padding-left:7px}
+.ftable td{padding:5px 5px;border-top:1px solid rgba(255,255,255,.04);text-align:right;
+  font-variant-numeric:tabular-nums;vertical-align:top}
+.ftable td:first-child{text-align:left;padding-left:7px}
+.ftable tbody tr:hover{background:rgba(255,255,255,.018)}
+.fname{color:#d2ddea;font-size:10.2px;line-height:1.35}
+.fraw{display:block;color:#53667c;font-size:8.2px;font-family:Consolas,monospace;line-height:1.35;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.beta{font-family:Consolas,monospace;font-weight:600;font-size:9.7px}
+.beta.pos{color:#ffc72c}.beta.neg{color:#60a5fa}.beta.zero{color:#5f7288}
+.mu{color:#8fa2b8;font-family:Consolas,monospace;font-size:9.2px}
+.sd{color:#6e8198;font-family:Consolas,monospace;font-size:9.2px}
+.ftable tr.intercept td{background:rgba(255,199,44,.045);border-top:1px solid rgba(255,199,44,.18)}
+.ftable tr.intercept .fname{color:#ffe6a3}
+.note{font-size:9.8px;line-height:1.65;color:#687c92;margin:7px 0 0}
+.note b{color:#a3b4c7;font-weight:600}
+.note .k{color:var(--acc)}
+
+footer{max-width:1740px;margin:16px auto 0;color:#586a7f;font-size:10.5px;line-height:1.8}
+footer b{color:#8ea0b8;font-weight:600}
+footer p{margin:0 0 2px}
+.dropzone{position:fixed;inset:0;background:rgba(5,9,15,.88);backdrop-filter:blur(4px);display:none;
+  align-items:center;justify-content:center;z-index:50}
+.dropzone.show{display:flex}
+.dropzone .box{border:2px dashed rgba(255,199,44,.6);border-radius:18px;padding:44px 60px;text-align:center;
+  color:#ffe6a3;font-size:15px;background:rgba(255,199,44,.06)}
+.dropzone .box small{display:block;color:#8ea0b8;font-size:11px;margin-top:8px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:#132033;border:1px solid rgba(255,199,44,.5);color:#ffe6a3;padding:10px 16px;border-radius:10px;
+  font-size:12px;transition:.25s;pointer-events:none;z-index:60;max-width:min(90vw,680px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.bad{border-color:#7f1d1d;color:#fecaca;background:#2a1215}
+@media (max-width:1200px){
+  main{grid-template-columns:1fr}
+  aside{position:static;max-height:none;overflow:visible;display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .featurecard{grid-column:1/-1}
+  .playerfeaturecard{grid-column:1/-1}
+  .ftablewrap{max-height:460px}
+}
+@media (max-width:820px){
+  body{padding:0 10px 20px}
+  aside{grid-template-columns:1fr}
+  .featurecard{grid-column:auto}
+  .stage-body{height:min(54vw,400px);min-height:300px}
+  .levelmeta{display:none}
+  .clockmeta{width:100%;order:5;margin-left:0}
+  .brand .sub{display:none}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span class="dot"></span><b>Shot Quality Court</b>
+    <span class="sub">3D · SHOOT QUALITY</span>
+  </div>
+  <div class="gamebar">
+    <span class="gameid" id="gameTag">Import game data</span>
+    <span class="teams" id="teamTag">Home 1328 · Away 1326</span>
+  </div>
+  <div class="actions">
+    <button class="chip" id="pick">Load game data (.jsonl)</button>
+    <input type="file" id="file" accept=".jsonl,.json,.txt" style="display:none">
+  </div>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="stage-body">
+      <canvas id="court3d"></canvas>
+      <div class="camrow">
+        <button class="cam active" data-cam="broadcast">Broadcast</button>
+        <button class="cam" data-cam="side">Side</button>
+        <button class="cam" data-cam="baseline">Baseline</button>
+        <button class="cam" data-cam="top">Top</button>
+      </div>
+      <div class="legend">
+        <span><i style="background:#ffc72c"></i>Offense</span>
+        <span><i style="background:#334155;border:1px solid #64748b"></i>Defense</span>
+        <span><i style="background:#22c55e"></i>Shot taken</span>
+        <span class="sq">Full court 94 × 50 ft</span>
+      </div>
+      <div class="gatehint" id="gateHint">
+        <span class="pulse"></span><span id="gateText">Backcourt advance · Shoot Quality after midcourt</span>
+      </div>
+    </div>
+
+    <div class="transport">
+      <div class="levelrow">
+        <span class="levelkey">Period</span>
+        <div class="periods" id="periodTabs"></div>
+        <span class="levelmeta" id="periodMeta">—</span>
+      </div>
+      <div class="levelrow">
+        <span class="levelkey">Possessions</span>
+        <div class="possessions" id="possTabs"></div>
+      </div>
+      <div class="scrub">
+        <div class="scrubhead">
+          <span id="possLabel">—</span>
+          <span id="frameReadout">—</span>
+        </div>
+        <div class="seek">
+          <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Possession progress">
+          <div class="shotmark" id="shotMark">
+            <span class="shotlabel" id="shotLabel">Shot --:--</span>
+          </div>
+          <div class="snapmark" id="snapMark">
+            <span class="snaplabel" id="snapLabel">Pre-catch</span>
+          </div>
+        </div>
+      </div>
+      <div class="transportrow">
+        <div class="navbtns">
+          <button id="prev" title="Previous frame (←)">‹</button>
+          <button id="play">Play</button>
+          <button id="next" title="Next frame (→)">›</button>
+        </div>
+        <span class="clockmeta" id="clockMeta">—</span>
+        <span class="grow"></span>
+        <div class="spdgroup">
+          <button class="spd" data-s="0.5">0.5×</button>
+          <button class="spd active" data-s="1">1×</button>
+          <button class="spd" data-s="2">2×</button>
+        </div>
+        <label class="opt"><input type="checkbox" id="optLabels" checked> Head-up SQ</label>
+        <label class="opt"><input type="checkbox" id="optSmooth" checked> 3-frame smoothing</label>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <div class="card-h">Current possession <span id="possTag">—</span></div>
+      <div class="teamline">
+        <span id="teamBadge" class="teambadge home">Home</span>
+        <b id="shotType">—</b>
+        <span id="outcome" class="outcome">—</span>
+      </div>
+      <div class="shotgrid">
+        <div><span>Zone</span><b id="shotRegion">—</b></div>
+        <div><span>Distance</span><b id="shotDist">—</b></div>
+        <div><span>Game clock</span><b id="gameClock">—</b></div>
+        <div><span>Shot clock</span><b id="shotClockVal">—</b></div>
+      </div>
+      <div class="stateline">
+        <span id="state">—</span>
+        <span id="labelState" class="gatelabel">—</span>
+      </div>
+    </div>
+
+    <div class="card playerfeaturecard">
+      <div class="card-h">Home player features <span id="pfMeta">—</span></div>
+      <div class="playerchips" id="homePlayers"></div>
+      <div class="pfsummary">
+        <div class="pfplayer">
+          <span class="pfjersey" id="pfJersey">#—</span>
+          <div><b id="pfName">Click a player above</b><em id="pfRole">—</em></div>
+        </div>
+        <div class="pfscore">
+          <span id="pfScoreLabel">Current SQ</span>
+          <b id="pfScore">—</b>
+        </div>
+      </div>
+      <div class="pfz" id="pfZ">z = —</div>
+      <div class="ftablewrap pfwrap">
+        <table class="ftable pftable">
+          <colgroup><col style="width:38%"><col style="width:14%"><col style="width:14%"><col style="width:15%"><col style="width:19%"></colgroup>
+          <thead><tr><th>Feature</th><th>Value</th><th>z</th><th>β</th><th>βz</th></tr></thead>
+          <tbody id="pfBody"></tbody>
+        </table>
+      </div>
+      <p class="note" id="pfNote">Click a home player to view raw features, standardized values, coefficients, and per-term contributions at the current frame.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h">On-court readout <span id="frameIdx">—</span></div>
+      <ul class="list" id="list"></ul>
+    </div>
+
+    <div class="card featurecard">
+      <div class="card-h">Model features &amp; coefficients <span id="modelNote">—</span></div>
+      <div class="modeltabs" id="modelTabs">
+        <button class="modeltab active" data-model="on">On-ball model <b>36</b></button>
+        <button class="modeltab" data-model="off">Off-ball model <b>28</b></button>
+      </div>
+      <div class="modelmeta" id="modelMeta"></div>
+      <div class="ftablewrap">
+        <table class="ftable">
+          <colgroup><col style="width:47%"><col style="width:17%"><col style="width:18%"><col style="width:18%"></colgroup>
+          <thead><tr><th>Feature</th><th>β</th><th>μ</th><th>σ</th></tr></thead>
+          <tbody id="featBody"></tbody>
+        </table>
+      </div>
+      <p class="note">
+        <b>β</b> is the logit weight of the standardized input: +1 standard deviation moves the make-probability logit by β.
+        Positive raises the make probability, negative lowers it. <b>μ / σ</b> are training-set mean and scale; raw values enter
+        the model as <b>(x − μ) / σ</b>.
+      </p>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <p><b>Full court</b>: 94 × 50 ft with paint areas, free-throw circles, three-point line, restricted areas, rims, and backboards on both ends; the offensive rim is fixed on the left.
+    <b>Colors</b>: Warriors royal blue × gold, with a Zp3 center-circle wordmark. <b>Label gate</b>: head-up Shoot Quality appears on offensive players only after the ball handler crosses midcourt; the same rule applies to home and away.
+    New data must include <b>normalize.rotate</b>, or be pre-normalized so the offensive rim sits at x = −40.75.
+    Made/missed reads <b>shot.outcome / made / result</b>, points read <b>shot.points</b>; without a result the net color and +points badge are not inferred.</p>
+  <p><b>Possession scrubber</b>: pick a quarter, then any possession in it, and drag the timeline frame by frame; Space plays/pauses, ←/→ step frames, [ / ] switch possessions.
+    Click the "Shot · time" marker on the timeline to jump straight to the release frame. Loading new data replaces the current game.</p>
+  <p><b>Home player features</b>: the panel lists the 5 home players on the floor; click any player to view raw values, standardized z, coefficients β, and per-term contributions βz at the current frame.
+    After release the shooter's outline and the halo under his feet turn green; the net turns green or red by result, and a +1 / +2 / +3 badge shows beside the rim on makes.</p>
+</footer>
+
+<div class="dropzone" id="drop">
+  <div class="box">Drop to load game data<small>.jsonl / .json · one possession per line (with frames[])<br>or one frame per line (with homePlayers / awayPlayers / ball)</small></div>
+</div>
+<div class="toast" id="toast"></div>
+
+
+<script id="modelConfig" type="application/json">{"off": {"feats": ["player_season_zone_fg", "distance", "n_def_5ft", "n_def_3ft", "n_def_10ft", "shooter_speed", "nearest_def_dist_tracking", "nearest_def_speed", "shotClock", "def_in_restricted_4ft", "def_in_paint_8ft", "passer_pos_x", "passer_pos_y", "createdFromPaint", "region__ra", "region__key", "region__middle two", "region__left corner two", "region__left wing two", "region__right corner two", "region__right wing two", "region__left corner three", "region__right corner three", "region__left wing three", "region__right wing three", "region__middle three", "region__backcourt", "region__far"], "w": [0.477948, -0.099589, 0.030381, 0.191051, -0.00454, 0.090832, 0.043087, 0.139938, -0.034618, 0.021089, -0.099322, 0.027826, -0.023043, 0.19146, 0.174209, -0.011595, 0.001417, 0.143955, 0.06119, -0.123842, -0.085891, -0.045038, -0.063904, -0.092058, -0.068982, 0.103756, -0.062103, 0.0], "mu": [0.434559, 20.828118, 0.144231, 0.040865, 0.802885, 7.673654, 11.069428, 6.858555, 11.927404, 0.177885, 0.752404, 0.370315, -0.661844, 0.435096, 0.175481, 0.151442, 0.007212, 0.007212, 0.014423, 0.007212, 0.014423, 0.096154, 0.072115, 0.175481, 0.165865, 0.110577, 0.002404, 0.0], "sd": [0.194638, 7.580777, 0.402355, 0.197978, 0.999804, 4.942316, 5.192621, 4.306464, 5.439565, 0.424141, 0.842811, 25.738903, 11.491503, 0.49577, 0.380378, 0.358479, 0.084614, 0.084614, 0.119227, 0.084614, 0.119227, 0.294802, 0.258679, 0.380378, 0.37196, 0.313608, 0.04897, 1.0], "a": 0.6166166375003416, "b": 0.16121890302071104, "intercept": 0.0}, "on": {"feats": ["player_season_zone_fg", "region__middle_three", "assistOpp", "region__ra", "region__middle_two", "distance", "n_def_5ft", "contestLevel_ordinal", "createdFromPaint", "three", "region__key", "ball_z", "catchAndShoot", "region__right_corner_three", "region__backcourt", "region__right_wing_two", "region__right_wing_three", "ball_speed", "region__left_corner_two", "late_clock", "region__left_wing_three", "region__left_wing_two", "shooter_speed", "dribblesBefore", "nearest_def_dist_tracking", "region__far", "n_def_3ft", "contested", "n_def_10ft", "period", "region__left_corner_three", "region__right_corner_two", "nearest_def_speed", "shotClock", "def_in_restricted_4ft", "def_in_paint_8ft"], "coef": [0.06418858851479181, -0.016587046383634556, 0.053157134954252484, 0.059208046784635975, -0.10143134652151248, -0.07882088468565539, -0.08741760536850522, -0.20157885509436355, 0.10262272460902105, -0.014613504156196383, 0.008773524658860818, 0.07747631988376609, 0.0, -0.08994012887637741, -0.07427704025439383, -0.0040983930410259765, 0.04462015043120604, -0.03628465612875933, -0.03312745596810925, -0.12678317900063427, 0.0074208444245698075, 0.017543241672975822, -0.03682564803449647, 0.02192266303595984, 0.05822114395724255, -0.04311077438702482, 0.004566076665633095, -0.08023991979249309, -0.0382844546206712, -0.04883374967663501, 0.0039978995751928014, -0.033440116824694985, -0.04288285631697681, 0.019228484138860726, 0.06637465174078586, 0.030206746209039424], "mean": [0.4810602516044347, 0.08964143426294821, 0.2151394422310757, 0.2749003984063745, 0.029880478087649404, 11.753243495903861, 1.0637450199203187, 2.2270916334661353, 0.6175298804780877, 0.2549800796812749, 0.3247011952191235, 8.868344826280495, 0.0, 0.00796812749003984, 0.00597609561752988, 0.04183266932270916, 0.07569721115537849, 13.795386768726473, 0.01593625498007968, 0.17729083665338646, 0.06374501992031872, 0.03386454183266932, 6.0090961734131, 3.400398406374502, 3.598025464595295, 0.00199203187250996, 0.48804780876494025, 0.7828685258964143, 2.233067729083665, 2.5717131474103585, 0.0099601593625498, 0.02390438247011952, 6.142301232651401, 10.131633466135458, 0.5438247011952191, 1.5398406374501992], "scale": [0.1407435211530987, 0.28566737217650384, 0.4109190463188307, 0.4464640739884817, 0.17025755524176514, 9.070997505187776, 0.7028118813472373, 1.1570944805942338, 0.48599045998332824, 0.43585001852358096, 0.46826309810019906, 1.1057462517354768, 1.0, 0.08890802232837171, 0.07707387299662571, 0.20020663600401958, 0.2645130306406038, 4.0913245551401, 0.1252289533506115, 0.38191464477305587, 0.24429816281682698, 0.18088044294265956, 3.8700559017111567, 3.5617825118877566, 2.075334763668843, 0.044587707740237986, 0.5809531371075621, 0.4122928535121482, 1.0116168625955528, 1.1917029954100888, 0.09930233928776513, 0.1527513108580146, 3.344059777429068, 5.988496685388734, 0.6506751880516344, 0.9805917264418129], "intercept": -0.3870528369420147}, "fg": {"byPlayerRegion": {"446|left wing three": 0.2857, "446|right wing three": 0.4545, "8673|left wing three": 0.25, "11845|right wing three": 0.3, "15347|left wing two": 0.2308, "15362|left corner three": 0.6667, "15362|middle three": 0.2977, "15369|left wing three": 0.4545, "15369|middle three": 0.4643, "15369|right wing three": 0.0, "15394|left corner three": 0.3333, "15394|right corner three": 0.6, "15394|right wing three": 0.3636, "15452|key": 0.4074, "15452|left corner three": 0.5714, "15452|left wing three": 0.2222, "15452|right corner three": 0.4444, "15487|left wing three": 0.4583, "15630|ra": 0.8472, "15680|far": 0.4712, "15680|ra": 0.7407, "15780|left wing two": 1.0, "15780|middle three": 0.1667, "15780|right wing three": 0.5, "18363|key": 0.5077, "18363|left corner three": 0.2857, "18363|left wing three": 0.625, "18363|middle three": 0.2941, "18503|key": 0.386, "18534|left corner three": 0.25, "18534|left wing three": 0.5556, "18534|right wing three": 0.2857, "19069|key": 0.597, "19069|ra": 0.6607, "19426|key": 0.4118, "19426|ra": 0.8182, "22724|left corner three": 0.0, "22724|left wing three": 0.1, "22729|left wing three": 0.2333, "22729|right wing three": 0.5, "22740|key": 0.4318, "22740|ra": 0.7941, "22740|right wing three": 0.4545, "22847|left corner two": 0.6, "22847|left wing three": 0.3333, "22847|middle three": 0.5357, "22847|right wing three": 0.3478, "22895|left wing two": 0.25, "22895|middle three": 0.3457, "22895|ra": 0.75, "22895|right corner three": 0.125, "22895|right wing two": 0.4545, "23056|middle three": 0.3596, "23056|ra": 0.5455, "23056|right wing three": 0.3235, "23482|key": 0.5714, "23482|ra": 0.6, "24056|left wing three": 0.3529, "24056|right corner three": 0.2222, "24056|right wing three": 0.5833, "24268|right wing three": 0.5556, "24280|right corner three": 0.4167, "24504|right corner three": 0.5833, "24597|key": 0.541, "24597|ra": 0.75, "24597|right corner three": 0.3333, "24598|right corner three": 0.25, "24598|right wing three": 0.3636, "24684|left corner three": 0.0, "24949|left wing three": 0.2222, "24949|middle three": 0.4, "24949|ra": 1.0, "24949|right wing three": 0.4, "25182|left wing three": 0.3333, "25182|right wing three": 0.6, "25271|middle three": 0.2857, "25271|right wing three": 0.4667, "25431|left wing three": 0.1667, "25431|middle three": 0.3636, "25431|ra": 0.7, "25431|right wing three": 0.5, "28010|left corner three": 0.4, "28010|left wing three": 0.25, "28032|key": 0.2857, "28032|ra": 0.7612, "28155|right corner three": 0.4286, "28247|key": 0.4444, "28336|left corner three": 0.6, "28336|right corner three": 0.5, "28390|ra": 0.6471, "28410|left wing three": 0.2973, "28410|middle three": 0.4815, "28410|right wing three": 0.4, "28410|right wing two": 0.5385, "28591|ra": 0.7895, "28648|left corner three": 0.375, "28648|right wing three": 0.0, "28857|left wing three": 0.5, "28857|ra": 0.7143, "30735|right wing three": 0.3571, "31539|left wing three": 0.2727, "31539|right wing three": 0.3077, "31587|left corner three": 0.25, "31587|left wing three": 0.2353, "31587|middle three": 0.3061, "31587|ra": 0.8, "31587|right corner three": 1.0, "31700|key": 0.5, "31700|right wing two": 0.2222, "31739|left wing three": 0.2222, "31739|middle three": 0.3958, "31739|ra": 0.6517, "31739|right corner three": 0.3333, "31739|right wing three": 0.2308, "31918|key": 0.3333, "32336|left corner three": 0.6667, "32336|middle three": 0.4194, "32336|right wing three": 0.3636, "34832|key": 0.4545, "34832|ra": 0.7759, "34838|key": 0.45, "34838|left wing three": 0.3684, "34838|right wing three": 0.5, "34854|left wing three": 0.3636, "34854|middle three": 0.4324, "34854|right corner three": 0.375, "34896|ra": 0.75, "34943|left corner three": 0.5882, "34943|left corner two": 0.3636, "34945|backcourt": 0.4512, "34945|left corner three": 0.4444, "34945|middle three": 0.4082, "34962|key": 0.4035, "34982|left wing three": 0.3421, "34992|left wing three": 0.375, "34992|ra": 0.7167, "34992|right wing three": 0.383, "35028|middle three": 0.5, "35028|ra": 0.7778, "35028|right corner two": 0.2727, "35028|right wing three": 0.5714, "35096|key": 0.4762, "35096|right wing three": 0.2857, "35222|ra": 0.8571, "35222|right corner three": 0.5, "35222|right wing three": 0.2222, "35326|left corner three": 0.3, "35326|ra": 0.68, "35376|key": 0.3281, "35376|left wing two": 0.5714, "35376|middle three": 0.2952, "35376|ra": 0.5395, "35402|left corner three": 0.4167, "35402|middle three": 0.3431, "35581|left wing three": 0.3478, "35581|middle three": 0.4167, "35581|right wing three": 0.2143, "35806|key": 0.2712, "35821|left corner three": 0.5385, "35821|ra": 0.7, "35821|right corner three": 0.4444, "35821|right wing three": 0.2105, "35852|middle three": 0.1667, "35852|right wing three": 0.4286, "36019|key": 0.5, "36019|ra": 0.8657, "58359|left corner three": 0.5, "58361|key": 0.5, "58361|ra": 0.7895, "58436|left wing three": 0.4762, "58436|middle three": 0.4505, "58436|right wing three": 0.3333, "58771|left wing three": 0.6154, "58771|middle three": 0.5111, "58771|right corner three": 0.5, "58771|right corner two": 0.4444, "58771|right wing three": 0.2857, "59036|ra": 0.6471, "59089|key": 0.375, "59089|left wing two": 0.0, "59090|key": 0.4043, "59090|middle two": 0.0, "59090|ra": 0.6742, "59090|right wing two": 0.6667, "59091|key": 0.3333, "59091|right corner three": 0.2941, "59092|left wing three": 0.3793, "59093|right wing three": 0.2, "59095|left wing three": 0.3, "59095|ra": 0.5, "59096|key": 0.4673, "59096|middle three": 0.5, "59097|left corner three": 0.125, "59097|right wing three": 0.35, "59099|left corner three": 0.5, "59099|left wing three": 0.4167, "59100|key": 0.5238, "59100|left wing three": 0.1905, "59100|right wing three": 0.25, "59101|ra": 0.8947, "59102|key": 0.5556, "59102|middle three": 0.4118, "59102|ra": 0.7206, "59103|key": 0.4643, "59103|left corner two": 0.5, "59105|left corner three": 0.44, "59105|left wing three": 0.2174, "59105|right wing three": 0.381, "59106|ra": 0.7833, "59107|key": 0.3333, "59107|left corner three": 0.5833, "59107|left wing three": 0.5294, "59107|ra": 0.7241, "59107|right corner three": 0.3077, "59107|right wing three": 0.3333, "59108|key": 0.36, "59108|left corner three": 0.3, "59108|left wing three": 0.1579, "59110|key": 0.4468, "59110|middle three": 0.3714, "59110|ra": 0.8071, "59112|left wing three": 0.4286, "59113|left corner three": 0.45, "59114|left corner three": 0.5, "59114|ra": 0.7442, "59115|middle three": 0.1818, "59116|ra": 0.6, "59117|left wing three": 0.3333, "59117|ra": 0.697, "59117|right wing three": 0.4375, "59118|key": 0.4706, "59118|ra": 0.8069, "59119|middle three": 0.1667, "59119|ra": 0.7174, "59122|left wing three": 0.4444, "59122|ra": 0.4359, "59123|right wing three": 0.4615, "59124|ra": 0.5714, "59126|left wing three": 0.4, "59127|key": 0.5286, "59127|ra": 0.8144, "59131|left corner three": 0.2308, "59131|left wing three": 0.0, "59131|right wing three": 0.3636, "59132|key": 0.4286, "59132|ra": 0.6596, "59133|key": 0.2535, "59133|left wing three": 0.2414, "59133|ra": 0.6275, "59133|right corner three": 0.3333, "59134|left corner three": 0.4615, "59134|left corner two": 0.4615, "59135|right corner three": 0.0, "59136|left wing three": 0.3529, "59136|middle three": 0.4444, "59137|left corner three": 0.5455, "59137|left wing three": 0.2727, "59137|middle three": 0.4, "59137|right wing three": 0.2222, "59138|ra": 0.6875, "59141|middle three": 0.3182, "59142|left corner two": 0.3684, "59142|left wing three": 0.2821, "59142|ra": 0.6415, "59143|key": 0.4118, "59143|ra": 0.7955, "59144|left corner three": 0.625, "59144|left wing three": 0.4516, "59144|right wing three": 0.3333, "59146|right wing three": 0.2174, "59147|ra": 0.7469, "59148|left wing three": 0.1429, "59149|middle three": 0.35, "59149|right corner three": 0.4167, "59152|ra": 0.6727, "59153|left wing three": 0.6667, "59153|right wing two": 0.3333, "59155|left wing three": 0.3333, "59155|right wing three": 0.5, "59156|left corner three": 0.3333, "59156|left wing three": 0.6, "59156|middle three": 0.3898, "59156|ra": 0.7556, "59157|key": 0.4483, "59157|middle three": 0.2308, "59157|middle two": 0.5, "59158|left corner three": 0.2857, "59158|left wing three": 0.2308, "59160|middle three": 0.1667, "59165|key": 0.6341, "59165|middle two": 0.5, "59165|ra": 0.7975, "59167|left wing three": 0.3333, "59167|ra": 0.2727, "59167|right corner three": 0.2143, "59170|key": 0.5422, "59170|left wing two": 0.0, "59170|ra": 0.8667, "59170|right corner two": 0.0, "59174|left wing three": 0.3, "59174|middle three": 0.3086, "59174|right wing three": 0.4286, "59175|right corner three": 0.5385, "59179|left corner three": 0.6667, "59179|middle three": 0.2593, "59179|ra": 0.7317, "59179|right wing three": 0.5, "59180|key": 0.4, "59180|left corner three": 0.4348, "59180|left wing three": 0.5, "59180|middle two": 0.3333, "59180|right corner three": 0.1579, "59180|right wing three": 0.3077, "59181|key": 0.35, "59181|left corner three": 0.4167, "59181|left wing three": 0.2609, "59181|right wing three": 0.3077, "59183|right corner three": 1.0, "59186|ra": 0.7143, "59187|middle three": 0.2386, "59188|ra": 0.6829, "59188|right corner three": 0.125, "59189|key": 0.5781, "59189|ra": 0.6, "59190|left wing three": 0.1538, "59190|ra": 0.8333, "59190|right wing three": 0.3333, "59191|right wing three": 0.5, "59192|key": 0.5238, "59192|left wing three": 0.3333, "59192|right wing three": 0.0, "59201|right wing three": 0.5833, "59204|middle three": 0.1739, "59204|ra": 0.6102, "59205|key": 0.4776, "59205|left corner three": 0.5, "59205|left corner two": 0.4, "59205|left wing three": 0.2903, "59205|right corner three": 0.5, "59205|right corner two": 0.4444, "59205|right wing three": 0.4146, "59206|left corner three": 0.4615, "59206|left corner two": 0.375, "59206|left wing three": 0.4118, "59206|ra": 0.6522, "59206|right corner three": 0.2857, "59207|right corner three": 0.3571, "59207|right wing three": 0.3846, "59208|left corner three": 0.5294, "59208|middle three": 0.2727, "59211|middle three": 0.25, "59211|right wing two": 0.0, "59213|left wing three": 0.5238, "59213|middle three": 0.4038, "59213|right wing three": 0.3529, "59215|left corner three": 0.6364, "59215|ra": 0.8636, "59217|ra": 0.6667, "59217|right corner three": 0.2, "59219|backcourt": 0.4179, "59219|key": 0.2667, "59219|ra": 0.75, "59219|right corner two": 0.75, "59221|key": 0.2105, "59221|left wing three": 0.3636, "59229|key": 0.3333, "59229|ra": 0.3333, "59233|right wing three": 0.0, "59237|right corner three": 0.6667, "59237|right wing three": 0.15, "59237|right wing two": 0.5, "59295|left wing three": 0.5, "59301|key": 0.4828, "59374|left corner three": 0.4, "59374|left wing three": 0.4815, "59374|right wing two": 0.3182, "59475|left wing three": 0.25, "59527|left wing three": 0.3333, "59527|right corner three": 0.375, "61550|left corner three": 0.0, "61550|left wing three": 0.5, "61550|middle three": 0.5556, "63998|left wing three": 0.5, "94471|ra": 1.0}, "byRegion": {"backcourt": 0.4346, "far": 0.4712, "key": 0.4483, "left corner three": 0.44, "left corner two": 0.4, "left wing three": 0.345, "left wing two": 0.2308, "middle three": 0.3806, "middle two": 0.4167, "ra": 0.7241, "right corner three": 0.375, "right corner two": 0.4444, "right wing three": 0.3515, "right wing two": 0.3939}, "fallback": 0.4194}}</script>
+<script>window.REGION_CN = {
+  "ra": "Restricted area", "key": "Paint", "middle two": "Mid-range two",
+  "left corner two": "Left corner two", "left wing two": "Left wing two",
+  "right corner two": "Right corner two", "right wing two": "Right wing two",
+  "left corner three": "Left corner three", "right corner three": "Right corner three",
+  "left wing three": "Left wing three", "right wing three": "Right wing three",
+  "middle three": "Mid-range three", "backcourt": "Backcourt", "far": "Deep"
+};</script>
+<script>
+/* ============================================================
+   Shot quality engine
+   - On-ball head: logistic regression over 36 features → make probability p → quality 100p
+   - Off-ball head: catch-and-shoot 28 features → calibrated quality 0–100
+   - All features computed live from 5v5 + ball coordinates; season zone FG% lookups
+   - New: outputs a front flag once the offensive handler crosses midcourt
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  var RIM_X = -40.75;
+  var CENTER_X = 1.0;              // midline of a standard 94 ft court
+  var REGIONS = ["ra", "key", "middle two", "left corner two", "left wing two", "right corner two",
+                 "right wing two", "left corner three", "right corner three", "left wing three",
+                 "right wing three", "middle three", "backcourt", "far"];
+
+  var CFG = null;
+
+  function init(cfg) { CFG = cfg; return CFG; }
+
+  /* ---------- Geometry ---------- */
+  function classify(x, y) {
+    var dx = x - RIM_X, dy = y, dist = Math.hypot(dx, dy);
+    if ((x >= 0) !== (RIM_X >= 0)) return { region: "backcourt", dist: dist };
+    if (dist > 30) return { region: "far", dist: dist };
+    if (dist <= 4.5) return { region: "ra", dist: dist };
+    if (Math.abs(dy) <= 8.1 && dist <= 15.2) return { region: "key", dist: dist };
+    var phi = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+    var side = ((dy > 0) === (RIM_X < 0)) ? "left" : "right";
+    if (dist < 22.0) {
+      if (phi > 78.5 && Math.abs(dy) > 21.7) return { region: side + " corner two", dist: dist };
+      if (phi <= 23) return { region: "middle two", dist: dist };
+      if (phi <= 79) return { region: side + " wing two", dist: dist };
+      return { region: side + " corner two", dist: dist };
+    }
+    if (phi <= 23) return { region: "middle three", dist: dist };
+    if (phi <= 78.5) return { region: side + " wing three", dist: dist };
+    return { region: side + " corner three", dist: dist };
+  }
+
+  function contestLevel(nd) { return nd >= 8 ? 0 : nd >= 6 ? 1 : nd >= 4 ? 2 : nd >= 2 ? 3 : 4; }
+
+  function fgLookup(pid, region) {
+    var a = CFG.fg.byPlayerRegion;
+    var k = pid + "|" + region;
+    if (a[k] != null) return a[k];
+    if (CFG.fg.byRegion[region] != null) return CFG.fg.byRegion[region];
+    return CFG.fg.fallback;
+  }
+
+  /* ---------- Features ---------- */
+  function playerFeatures(p, mates, defs, ctx) {
+    var g = classify(p.x, p.y);
+    var dd = defs.map(function (d) { return Math.hypot(p.x - d.x, p.y - d.y); })
+                 .sort(function (a, b) { return a - b; });
+    var near = defs[0], nd = 1e9;
+    for (var i = 0; i < defs.length; i++) {
+      var v = Math.hypot(p.x - defs[i].x, p.y - defs[i].y);
+      if (v < nd) { nd = v; near = defs[i]; }
+    }
+    var inPaint = Math.abs(p.y) <= 8.1 && g.dist <= 15.2;
+    return {
+      region: g.region, dist: g.dist, nearestDist: nd, nearestSpeed: near ? near.sp : 0,
+      n3: dd.filter(function (v) { return v <= 3; }).length,
+      n5: dd.filter(function (v) { return v <= 5; }).length,
+      n10: dd.filter(function (v) { return v <= 10; }).length,
+      dr4: defs.filter(function (d) { return Math.hypot(d.x - RIM_X, d.y) <= 4; }).length,
+      dp8: defs.filter(function (d) { return Math.hypot(d.x - RIM_X, d.y) <= 8; }).length,
+      inPaint: inPaint, speed: p.sp,
+      fg: fgLookup(p.id, g.region)
+    };
+  }
+
+  function offBallVector(f, ctx) {
+    var v = [f.fg, f.dist, f.n5, f.n3, f.n10, f.speed, f.nearestDist, f.nearestSpeed,
+             ctx.clock, f.dr4, f.dp8, ctx.passerX, ctx.passerY, ctx.createdFromPaint ? 1 : 0];
+    for (var i = 0; i < REGIONS.length; i++) v.push(f.region === REGIONS[i] ? 1 : 0);
+    return v;
+  }
+
+  function onBallVector(f, p, ctx) {
+    var names = CFG.on.feats, m = {};
+    m["player_season_zone_fg"] = f.fg;
+    m["distance"] = f.dist;
+    m["n_def_5ft"] = f.n5;
+    m["n_def_3ft"] = f.n3;
+    m["n_def_10ft"] = f.n10;
+    m["shooter_speed"] = f.speed;
+    m["nearest_def_dist_tracking"] = f.nearestDist;
+    m["nearest_def_speed"] = f.nearestSpeed;
+    m["shotClock"] = ctx.clock;
+    m["def_in_restricted_4ft"] = f.dr4;
+    m["def_in_paint_8ft"] = f.dp8;
+    m["passer_pos_x"] = ctx.passerX;
+    m["passer_pos_y"] = ctx.passerY;
+    m["createdFromPaint"] = ctx.createdFromPaint ? 1 : 0;
+    m["ball_z"] = Math.max(ctx.ballZ || 0, 7.6);
+    m["ball_speed"] = ctx.ballSpeed || 0;
+    m["three"] = (f.dist >= 23.75 || Math.abs(p.y) >= 22.0) ? 1 : 0;
+    m["contested"] = f.nearestDist < 6 ? 1 : 0;
+    m["contestLevel_ordinal"] = contestLevel(f.nearestDist);
+    m["late_clock"] = ctx.clock <= 4 ? 1 : 0;
+    m["catchAndShoot"] = 0;
+    m["dribblesBefore"] = 0;
+    m["assistOpp"] = 0;
+    m["period"] = ctx.period;
+    for (var i = 0; i < REGIONS.length; i++) {
+      var key = REGIONS[i].replace(/ /g, "_");
+      m["region__" + key] = f.region === REGIONS[i] ? 1 : 0;
+    }
+    return names.map(function (k) { return m[k] == null ? 0 : m[k]; });
+  }
+
+  function linear(v, coef, mean, scale) {
+    var z = 0;
+    for (var i = 0; i < coef.length; i++) z += coef[i] * (v[i] - mean[i]) / (scale[i] || 1);
+    return z;
+  }
+  function sigmoid(z) { return 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z)))); }
+
+  function offBallScore(v) {
+    var z = linear(v, CFG.off.w, CFG.off.mu, CFG.off.sd) + (CFG.off.intercept || 0);
+    var p = sigmoid(z);
+    return Math.max(0, Math.min(1, CFG.off.a * p + CFG.off.b)) * 100;
+  }
+  function onBallScore(v) {
+    var z = linear(v, CFG.on.coef, CFG.on.mean, CFG.on.scale) + CFG.on.intercept;
+    return sigmoid(z) * 100;
+  }
+
+  /* ---------- Records → clips ---------- */
+  function shotClockOf(fr, fallback) {
+    var v = fr.shotClock;
+    if (v == null || !(v >= 0 && v <= 24)) return fallback;
+    return v;
+  }
+
+  function buildClip(rec) {
+    if (!rec || !rec.frames || !rec.frames.length) throw new Error("Missing frames");
+    var rot = (rec.normalize && rec.normalize.rotate) || 1;
+    var shot = rec.shot || {};
+    var ev = rec.eventFrame != null ? rec.eventFrame : (shot.startFrame || rec.frames[rec.frames.length - 1].frameIdx);
+    var shooterId = shot.shooterId != null ? +shot.shooterId : null;
+    var offTeamId = shot.offTeamId != null ? +shot.offTeamId : null;
+    var out = {
+      id: rec.shotId || shot.id || "clip", shot: shot, rotate: rot, fps: rec.fps || 25,
+      eventFrame: ev, frames: [], attacking: null,
+      period: +(shot.period || (rec.frames[0] && rec.frames[0].period) || 1),
+      crossFrame: null, label: ""
+    };
+
+    var lastHandler = null, lastHandlerId = null, frozen = null, clock = 14, team = null;
+    var crossed = false;
+
+    for (var i = 0; i < rec.frames.length; i++) {
+      var fr = rec.frames[i];
+      var homeIds = fr.homePlayers.map(function (p) { return p.playerId; });
+      if (team === null) {
+        if (offTeamId === 1328) team = "home";
+        else if (offTeamId === 1326) team = "away";
+        else if (shooterId == null) team = "home";
+        else team = homeIds.indexOf(shooterId) >= 0 ? "home" : "away";
+      }
+      var atkList = (team === "home") ? fr.homePlayers : fr.awayPlayers;
+      var defList = (team === "home") ? fr.awayPlayers : fr.homePlayers;
+      clock = shotClockOf(fr, clock);
+
+      var atk = atkList.map(function (p) {
+        return { id: p.playerId, j: String(p.jersey), x: p.xyz[0] * rot, y: p.xyz[1] * rot,
+                 sp: p.speed || 0 };
+      });
+      var def = defList.map(function (p) {
+        return { id: p.playerId, j: String(p.jersey), x: p.xyz[0] * rot, y: p.xyz[1] * rot,
+                 sp: p.speed || 0 };
+      });
+      var ball = null, bz = 0, bs = 0;
+      if (fr.ball && fr.ball.xyz) {
+        ball = [fr.ball.xyz[0] * rot, fr.ball.xyz[1] * rot, fr.ball.xyz[2] || 0];
+        bz = fr.ball.xyz[2] || 0;
+        bs = fr.ball.speed || 0;
+      }
+
+      var row = { f: fr.frameIdx, t: fr.gameClock, clock: clock, ball: ball, atk: atk, def: def,
+                  state: "live", handler: null, front: false, released: fr.frameIdx >= ev,
+                  shooterId: shooterId, ballZ: bz, ballSpeed: bs,
+                  period: +(fr.period || out.period), prevHandler: lastHandler };
+
+      var handler = null;
+      if (ball && row.f <= ev) {
+        var best = null, bd = 1e9;
+        for (var k = 0; k < atk.length; k++) {
+          var d = Math.hypot(atk[k].x - ball[0], atk[k].y - ball[1]);
+          if (d < bd) { bd = d; best = atk[k]; }
+        }
+        if (bd <= 3.0) handler = best;
+      }
+
+      if (handler) {
+        var inPaint = function (p) { return Math.abs(p.y) <= 8.1 && Math.hypot(p.x - RIM_X, p.y) <= 15.2; };
+        // Handler crosses midcourt: only from this moment allow head-up Shoot Quality
+        if (handler.x <= CENTER_X - 0.25) {
+          crossed = true;
+          if (out.crossFrame == null) out.crossFrame = row.f;
+        }
+        // Teammates (catch-and-shoot): passer is the current frame's handler
+        var ctxOff = { clock: clock, period: fr.period || out.period,
+                       passerX: handler.x, passerY: handler.y, createdFromPaint: inPaint(handler),
+                       ballZ: bz, ballSpeed: bs };
+        // Handler (shooting): passer is the previous handler
+        var ctxOn = { clock: clock, period: fr.period || out.period,
+                      passerX: lastHandler ? lastHandler.x : handler.x,
+                      passerY: lastHandler ? lastHandler.y : handler.y,
+                      createdFromPaint: lastHandler ? inPaint(lastHandler) : false,
+                      ballZ: bz, ballSpeed: bs };
+        var feats = {};
+        atk.forEach(function (p) { feats[p.id] = playerFeatures(p, atk, def, ctxOff); });
+        atk.forEach(function (p) {
+          var f = feats[p.id];
+          if (p.id === handler.id) {
+            p.src = "on";
+            p.q = round1(onBallScore(onBallVector(f, p, ctxOn)));
+          } else {
+            p.src = "off";
+            p.q = round1(offBallScore(offBallVector(f, ctxOff)));
+          }
+          p.region = f.region; p.dist = round1(f.dist); p.nearest = round1(f.nearestDist);
+        });
+        row.handler = handler.id;
+        row.atk = atk;
+        frozen = { atk: atk, handler: handler.id };
+        lastHandler = { x: handler.x, y: handler.y };
+        lastHandlerId = handler.id;
+      } else {
+        row.state = (row.f > ev) ? "shot" : "frozen";
+        if (frozen) {
+          var byId = {};
+          frozen.atk.forEach(function (p) { byId[p.id] = p; });
+          row.atk = atk.map(function (p) {
+            var prev = byId[p.id];
+            return prev ? { id: p.id, j: p.j, x: p.x, y: p.y, sp: p.sp, q: prev.q, src: prev.src,
+                            region: prev.region, dist: prev.dist, nearest: prev.nearest } : p;
+          });
+          row.handler = frozen.handler;
+        }
+      }
+      row.front = crossed;
+      out.frames.push(row);
+    }
+    out.attacking = team;
+    out.attTeamId = team === "home" ? (offTeamId || 1328) : (offTeamId || 1326);
+    out.shooterId = shooterId != null ? shooterId : lastHandlerId;
+    out.frames.forEach(function (r) { r.shooterId = out.shooterId; });
+    out.label = out.id;
+    return out;
+  }
+
+  function round1(v) { return Math.round(v * 10) / 10; }
+  function round2(v) { return Math.round(v * 100) / 100; }
+
+  function frameEntities(frame) {
+    var list = [];
+    frame.def.forEach(function (p) { list.push({ side: "def", p: p }); });
+    frame.atk.forEach(function (p) { list.push({ side: "atk", p: p }); });
+    return list;
+  }
+
+  global.Engine = {
+    init: init, classify: classify, buildClip: buildClip, frameEntities: frameEntities,
+    offBallScore: offBallScore, onBallScore: onBallScore, contestLevel: contestLevel,
+    RIM_X: RIM_X, CENTER_X: CENTER_X, REGIONS: REGIONS,
+    _features: playerFeatures, _offVec: offBallVector, _onVec: onBallVector,
+    _cfg: function () { return CFG; }
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
+   3D full-court render: hand-written perspective projection + Canvas 2D, no dependencies
+   World coords: x (94 ft long axis), y (50 ft wide), z (height)
+   Offensive rim at (-40.75, 0, 10), far rim at (42.75, 0, 10)
+   ============================================================ */
+(function (global) {
+  "use strict";
+
+  var RIM_L = { x: -40.75, y: 0, z: 10 };
+  var RIM_R = { x: 42.75, y: 0, z: 10 };
+  var BASE_L = -46, BASE_R = 48, CENTER = 1.0, HALF_W = 25;
+  var FT_L = -27, FT_R = 29;
+  var BOARD_L = -42, BOARD_R = 44;
+  var TP_R = 23.75, TP_CORNER = 22;
+  var GOLD = "#ffc72c";
+  var GOLD_LIGHT = "#ffe08a";
+  var GOLD_LINE = "rgba(255,199,44,.62)";
+  var GOLD_DIM = "rgba(255,199,44,.25)";
+  var NAVY = "#07162e";
+  var ROYAL = "#1d428a";
+  var COL = {
+    atk: "#ffc72c", atkDark: "#9a6a00",
+    def: "#31445f", defLight: "#94a3b8",
+    line: "rgba(255,246,214,.62)", lineDim: "rgba(255,246,214,.2)",
+    ink: "#eef4fb", dim: "#93a4ba"
+  };
+  var BAND = { low: "#8fa2b8", mid: "#eab308", good: "#ffc72c", high: "#10b981" };
+
+  /* ---------- Camera ---------- */
+  function createCamera(opt) {
+    var t = opt.target || [CENTER, 0, 0];
+    var az = opt.azim, el = opt.elev, d = opt.dist;
+    var ce = Math.cos(el), se = Math.sin(el);
+    var eye = [t[0] + d * ce * Math.cos(az), t[1] + d * ce * Math.sin(az), t[2] + d * se];
+    var fwd = norm([t[0] - eye[0], t[1] - eye[1], t[2] - eye[2]]);
+    var right = norm(cross(fwd, [0, 0, 1]));
+    var up = cross(right, fwd);
+    return { eye: eye, fwd: fwd, right: right, up: up, target: t,
+             fov: opt.fov || 40 * Math.PI / 180, azim: az, elev: el, dist: d };
+  }
+
+  function projectPoint(cam, W, H, P) {
+    var v = [P[0] - cam.eye[0], P[1] - cam.eye[1], P[2] - cam.eye[2]];
+    var zc = dot(v, cam.fwd);
+    if (zc < 0.4) return null;
+    var focal = (H / 2) / Math.tan(cam.fov / 2);
+    var s = focal / zc;
+    return { x: W / 2 + dot(v, cam.right) * s, y: H / 2 - dot(v, cam.up) * s, z: zc, s: s };
+  }
+
+  function norm(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+
+  /* ---------- Scene ---------- */
+  function Scene(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.W = 900; this.H = 600; this.dpr = 1;
+    this.cam = createCamera({ azim: -1.55, elev: 0.93, dist: 104, target: [CENTER, 0, 0] });
+    this.preset = "broadcast";
+  }
+
+  Scene.prototype.resize = function () {
+    var box = this.canvas.parentElement.getBoundingClientRect();
+    var w = Math.max(320, box.width);
+    var h = Math.max(280, box.height || w * 0.56);
+    this.dpr = Math.min(2, global.devicePixelRatio || 1);
+    this.canvas.width = Math.round(w * this.dpr);
+    this.canvas.height = Math.round(h * this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.W = w; this.H = h;
+    return this;
+  };
+
+  Scene.prototype.setPreset = function (name) {
+    this.preset = name;
+    if (name === "broadcast")
+      this.cam = createCamera({ azim: -1.55, elev: 0.93, dist: 104, target: [CENTER, 0, 0] });
+    else if (name === "baseline")
+      this.cam = createCamera({ azim: -0.08, elev: 0.55, dist: 120, target: [CENTER, 0, 1] });
+    else if (name === "top")
+      this.cam = createCamera({ azim: -1.57, elev: 1.37, dist: 106, target: [CENTER, 0, 0] });
+    else if (name === "side")
+      this.cam = createCamera({ azim: -1.57, elev: 0.55, dist: 108, target: [CENTER, 0, 1] });
+  };
+
+  Scene.prototype.orbit = function (dAzim, dElev) {
+    var c = this.cam;
+    var az = c.azim + dAzim, el = Math.max(0.08, Math.min(1.42, c.elev + dElev));
+    this.cam = createCamera({ azim: az, elev: el, dist: c.dist, target: c.target });
+  };
+
+  Scene.prototype.zoom = function (f) {
+    var c = this.cam;
+    var d = Math.max(48, Math.min(230, c.dist * f));
+    this.cam = createCamera({ azim: c.azim, elev: c.elev, dist: d, target: c.target });
+  };
+
+  Scene.prototype.p = function (P) { return projectPoint(this.cam, this.W, this.H, P); };
+
+  Scene.prototype.fillPoly = function (worldPts, fill, stroke, width) {
+    var ctx = this.ctx, pts = [];
+    for (var i = 0; i < worldPts.length; i++) {
+      var p = this.p(worldPts[i]);
+      if (!p) return;
+      pts.push(p);
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 1; ctx.stroke(); }
+  };
+
+  Scene.prototype.drawFloor = function () {
+    var ctx = this.ctx;
+    var g = ctx.createLinearGradient(0, 0, 0, this.H);
+    g.addColorStop(0, "#050b16");
+    g.addColorStop(0.52, "#081426");
+    g.addColorStop(1, "#03070e");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, this.W, this.H);
+
+    // Out-of-bounds buffer: deep navy + gold border
+    this.fillPoly([
+      [BASE_L - 5, -HALF_W - 4, 0], [BASE_R + 5, -HALF_W - 4, 0],
+      [BASE_R + 5, HALF_W + 4, 0], [BASE_L - 5, HALF_W + 4, 0]
+    ], "#06152b", "rgba(255,199,44,.18)", 1.4);
+
+    // Standard 94 × 50 ft floor: Warriors royal blue
+    var quad = [
+      [BASE_L, -HALF_W, 0], [BASE_R, -HALF_W, 0],
+      [BASE_R, HALF_W, 0], [BASE_L, HALF_W, 0]
+    ];
+    var pts = quad.map(this.p.bind(this));
+    if (pts.every(Boolean)) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (var i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+      var fg = ctx.createLinearGradient(pts[0].x, pts[0].y, pts[2].x, pts[2].y);
+      fg.addColorStop(0, "#1b4a8f");
+      fg.addColorStop(0.52, "#123a73");
+      fg.addColorStop(1, "#0a264d");
+      ctx.fillStyle = fg;
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,246,214,.22)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Floor plank texture for arena feel
+      ctx.save();
+      ctx.clip();
+      for (var x = BASE_L + 4; x < BASE_R; x += 4) {
+        this.seg([x, -HALF_W, 0], [x, HALF_W, 0], "rgba(255,255,255,.016)", 1);
+      }
+      for (var y = -HALF_W + 5; y < HALF_W; y += 5) {
+        this.seg([BASE_L, y, 0], [BASE_R, y, 0], "rgba(0,0,0,.035)", 1);
+      }
+      ctx.restore();
+    }
+  };
+
+  /* Press text onto the wood floor: rotate along projection, scale by distance */
+  Scene.prototype.floorText = function (text, x, y, sizeFt, color, weight) {
+    var ctx = this.ctx;
+    var P = this.p([x, y, 0.03]);
+    var A = this.p([x - 3, y, 0.03]);
+    var B = this.p([x + 3, y, 0.03]);
+    if (!P || !A || !B) return;
+    var angle = Math.atan2(B.y - A.y, B.x - A.x);
+    var fs = Math.max(7, sizeFt * P.s);
+    ctx.save();
+    ctx.translate(P.x, P.y);
+    ctx.rotate(angle);
+    ctx.scale(1, 0.78);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = (weight || "900") + " " + fs.toFixed(1) +
+      'px "Arial Black","Microsoft YaHei",system-ui,sans-serif';
+    ctx.fillStyle = color;
+    ctx.shadowColor = "rgba(0,0,0,.28)";
+    ctx.shadowBlur = 4;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  };
+
+  Scene.prototype.drawCenterMark = function () {
+    var ctx = this.ctx;
+    this.fillPoly(this.arcPts(CENTER, 0, 6, 0, Math.PI * 2, 64), "rgba(4,16,34,.58)");
+    this.path(this.arcPts(CENTER, 0, 6, 0, Math.PI * 2, 64), "rgba(255,199,44,.78)", 2);
+    this.path(this.arcPts(CENTER, 0, 5.35, 0, Math.PI * 2, 64), "rgba(255,199,44,.28)", 1.1);
+    this.floorText("Zp3", CENTER, 0, 4.3, "rgba(255,199,44,.94)", "900");
+  };
+
+  Scene.prototype.seg = function (a, b, color, width) {
+    var p1 = this.p(a), p2 = this.p(b);
+    if (!p1 || !p2) return;
+    var ctx = this.ctx;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1.5;
+    ctx.stroke();
+  };
+
+  Scene.prototype.path = function (pts, color, width, close) {
+    var ctx = this.ctx, started = false;
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) {
+      var p = this.p(pts[i]);
+      if (!p) return;
+      if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+    }
+    if (close) ctx.closePath();
+    if (color) { ctx.strokeStyle = color; ctx.lineWidth = width || 1.5; ctx.stroke(); }
+  };
+
+  Scene.prototype.arcPts = function (cx, cy, r, a0, a1, n, z) {
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      var a = a0 + (a1 - a0) * i / n;
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z || 0]);
+    }
+    return pts;
+  };
+
+  Scene.prototype.drawHoop = function (rimX, boardX, dir, netColor, netGlow) {
+    var ctx = this.ctx;
+    // Backboard
+    this.fillPoly([
+      [boardX, -3, 9], [boardX, 3, 9], [boardX, 3, 12.5], [boardX, -3, 12.5]
+    ], "rgba(255,255,255,.13)", "rgba(255,199,44,.78)", 1.5);
+    // Backboard inner box
+    this.path([
+      [boardX, -1.05, 10.35], [boardX, 1.05, 10.35],
+      [boardX, 1.05, 11.55], [boardX, -1.05, 11.55]
+    ], "rgba(255,199,44,.4)", 1.1, true);
+
+    // Rim
+    this.path(this.arcPts(rimX, 0, 0.75, 0, Math.PI * 2, 26, 10), "#ffc72c", 2.4);
+    this.seg([rimX, 0, 10], [boardX, 0, 9.65], "rgba(255,199,44,.68)", 1.8);
+
+    // Net make/miss glow
+    if (netGlow) {
+      var c = this.p([rimX, 0, 9.0]);
+      if (c) {
+        var rad = Math.max(12, 3.2 * c.s);
+        var rg = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, rad);
+        rg.addColorStop(0, netGlow);
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Net: green on make, red on miss; gold/white without result
+    var net = netColor || "rgba(255,246,214,.3)";
+    ctx.save();
+    if (netColor) {
+      ctx.shadowColor = netColor;
+      ctx.shadowBlur = 12;
+    }
+    var strands = 10;
+    for (var i = 0; i < strands; i++) {
+      var a = i / strands * Math.PI * 2;
+      var x1 = rimX + 0.75 * Math.cos(a), y1 = 0.75 * Math.sin(a);
+      var x2 = rimX + 0.42 * Math.cos(a + 0.42), y2 = 0.42 * Math.sin(a + 0.42);
+      this.seg([x1, y1, 10], [x2, y2, 8.35], net, netColor ? 1.8 : 1);
+    }
+    if (netColor) {
+      this.path(this.arcPts(rimX, 0, 0.42, 0, Math.PI * 2, 20, 8.35), netColor, 1.5);
+    }
+    ctx.restore();
+
+    // Backboard support
+    this.seg([boardX + dir * 1.3, 0, 0.1], [boardX + dir * 1.3, 0, 9.1],
+             "rgba(255,199,44,.34)", 2.2);
+    this.seg([boardX + dir * 1.3, 0, 9.1], [boardX, 0, 9.1], "rgba(255,199,44,.24)", 1.6);
+  };
+
+  Scene.prototype.drawLaneMarks = function () {
+    var marks = [7, 8, 11, 12, 14, 16];
+    for (var i = 0; i < marks.length; i++) {
+      var xl = BASE_L + marks[i], xr = BASE_R - marks[i];
+      this.seg([xl, -8, 0], [xl, -7, 0], GOLD_LINE, 2);
+      this.seg([xl, 8, 0], [xl, 7, 0], GOLD_LINE, 2);
+      this.seg([xr, -8, 0], [xr, -7, 0], GOLD_LINE, 2);
+      this.seg([xr, 8, 0], [xr, 7, 0], GOLD_LINE, 2);
+    }
+  };
+
+  Scene.prototype.drawCourt = function (result) {
+    var ctx = this.ctx;
+    this.drawFloor();
+
+    // Slight gold hint on the offensive half (attack to the left)
+    this.fillPoly([
+      [BASE_L, -HALF_W, 0], [CENTER, -HALF_W, 0], [CENTER, HALF_W, 0], [BASE_L, HALF_W, 0]
+    ], "rgba(255,199,44,.027)");
+
+    // Both paint areas: Warriors gold
+    this.fillPoly([
+      [BASE_L, -8, 0], [FT_L, -8, 0], [FT_L, 8, 0], [BASE_L, 8, 0]
+    ], "rgba(255,199,44,.16)");
+    this.fillPoly([
+      [FT_R, -8, 0], [BASE_R, -8, 0], [BASE_R, 8, 0], [FT_R, 8, 0]
+    ], "rgba(255,199,44,.1)");
+
+    var L = "rgba(255,246,214,.65)";
+    var G = GOLD_LINE;
+    var D = "rgba(255,199,44,.28)";
+
+    // Boundaries
+    this.seg([BASE_L, -HALF_W, 0], [BASE_R, -HALF_W, 0], L, 1.8);
+    this.seg([BASE_L, HALF_W, 0], [BASE_R, HALF_W, 0], L, 1.8);
+    this.seg([BASE_L, -HALF_W, 0], [BASE_L, HALF_W, 0], L, 1.8);
+    this.seg([BASE_R, -HALF_W, 0], [BASE_R, HALF_W, 0], L, 1.8);
+
+    // Midcourt line and center circle
+    this.seg([CENTER, -HALF_W, 0], [CENTER, HALF_W, 0], G, 1.8);
+    this.drawCenterMark();
+
+    // Paint
+    this.path([[BASE_L, -8, 0], [FT_L, -8, 0], [FT_L, 8, 0], [BASE_L, 8, 0]], G, 1.5, true);
+    this.path([[FT_R, -8, 0], [BASE_R, -8, 0], [BASE_R, 8, 0], [FT_R, 8, 0]], G, 1.5, true);
+    this.drawLaneMarks();
+
+    // Free-throw circles: midcourt-facing half solid, inner half faint
+    this.path(this.arcPts(FT_L, 0, 6, -Math.PI / 2, Math.PI / 2, 30), G, 1.4);
+    this.path(this.arcPts(FT_L, 0, 6, Math.PI / 2, Math.PI * 1.5, 30), D, 1.1);
+    this.path(this.arcPts(FT_R, 0, 6, Math.PI / 2, Math.PI * 1.5, 30), G, 1.4);
+    this.path(this.arcPts(FT_R, 0, 6, -Math.PI / 2, Math.PI / 2, 30), D, 1.1);
+
+    // Three-point line
+    var A = Math.atan2(TP_CORNER, Math.sqrt(TP_R * TP_R - TP_CORNER * TP_CORNER));
+    var CX_L = RIM_L.x + Math.sqrt(TP_R * TP_R - TP_CORNER * TP_CORNER);
+    var CX_R = RIM_R.x - Math.sqrt(TP_R * TP_R - TP_CORNER * TP_CORNER);
+    this.path(this.arcPts(RIM_L.x, 0, TP_R, -A, A, 56), G, 1.55);
+    this.path(this.arcPts(RIM_R.x, 0, TP_R, Math.PI - A, Math.PI + A, 56), G, 1.55);
+    this.seg([BASE_L, -TP_CORNER, 0], [CX_L, -TP_CORNER, 0], G, 1.55);
+    this.seg([BASE_L, TP_CORNER, 0], [CX_L, TP_CORNER, 0], G, 1.55);
+    this.seg([CX_R, -TP_CORNER, 0], [BASE_R, -TP_CORNER, 0], G, 1.55);
+    this.seg([CX_R, TP_CORNER, 0], [BASE_R, TP_CORNER, 0], G, 1.55);
+
+    // Restricted-area arcs
+    this.path(this.arcPts(RIM_L.x, 0, 4, -Math.PI / 2, Math.PI / 2, 24), "rgba(255,199,44,.55)", 1.2);
+    this.path(this.arcPts(RIM_R.x, 0, 4, Math.PI / 2, Math.PI * 1.5, 24), "rgba(255,199,44,.55)", 1.2);
+
+    // Both hoops: the offensive rim's net changes color by result
+    var netColor = result ? (result.made ? "#22c55e" : "#ef4444") : null;
+    var netGlow = result ? (result.made ? "rgba(34,197,94,.32)" : "rgba(239,68,68,.28)") : null;
+    this.drawHoop(RIM_L.x, BOARD_L, -1, netColor, netGlow);
+    this.drawHoop(RIM_R.x, BOARD_R, 1);
+  };
+
+  Scene.prototype.drawPlayer = function (p, side, isHandler, showLabel, isShooter) {
+    var ctx = this.ctx;
+    var feet = this.p([p.x, p.y, 0.15]);
+    var hip = this.p([p.x, p.y, 3.2]);
+    var head = this.p([p.x, p.y, 6.1]);
+    if (!feet || !hip || !head) return null;
+
+    // Shadow
+    ctx.beginPath();
+    ctx.ellipse(feet.x, feet.y, 1.05 * feet.s, 0.4 * feet.s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,.42)";
+    ctx.fill();
+
+    var w = Math.max(6.5, 1.9 * feet.s);
+    var color = side === "atk" ? COL.atk : COL.def;
+    ctx.beginPath();
+    roundRect(ctx, head.x - w / 2, head.y, w, feet.y - head.y, w * 0.45);
+    var grad = ctx.createLinearGradient(head.x, head.y, head.x, feet.y);
+    grad.addColorStop(0, side === "atk" ? "#ffe08a" : "#4a6284");
+    grad.addColorStop(1, color);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = side === "atk" ? "rgba(255,246,214,.55)" : "rgba(191,219,254,.3)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (isHandler) {
+      ctx.save();
+      ctx.shadowColor = "rgba(255,199,44,.7)";
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = "rgba(255,255,255,.98)";
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (isShooter) {
+      // After release: shooter green outline + green halo at feet
+      ctx.save();
+      ctx.shadowColor = "rgba(34,197,94,.9)";
+      ctx.shadowBlur = 15;
+      ctx.strokeStyle = "#22c55e";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(feet.x, feet.y, 1.28 * feet.s, 0.47 * feet.s, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(34,197,94,.95)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(head.x, head.y - w * 0.28, Math.max(2.4, w * 0.3), 0, Math.PI * 2);
+    ctx.fillStyle = side === "atk" ? "#ffe6b0" : "#cbd5e1";
+    ctx.fill();
+
+    // Jersey number
+    var fs = Math.max(8, Math.min(23, w * 0.74));
+    ctx.font = "700 " + fs.toFixed(1) + 'px "Microsoft YaHei", system-ui, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = side === "atk" ? "#07162e" : "#e8eff8";
+    ctx.fillText(p.j, hip.x, (head.y + feet.y) / 2);
+
+    if (!showLabel || p.q == null) return null;
+    return { x: head.x, y: head.y - w * 0.55, s: feet.s, q: p.q, handler: isHandler, z: feet.z };
+  };
+
+  Scene.prototype.drawBall = function (b) {
+    if (!b) return;
+    var ctx = this.ctx;
+    var floor = this.p([b[0], b[1], 0]);
+    var air = this.p([b[0], b[1], Math.max(b[2] || 0, 0.4)]);
+    if (!floor || !air) return;
+    ctx.beginPath();
+    ctx.ellipse(floor.x, floor.y, 0.42 * floor.s, 0.2 * floor.s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,.4)";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(floor.x, floor.y);
+    ctx.lineTo(air.x, air.y);
+    ctx.strokeStyle = "rgba(255,255,255,.18)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    var r = Math.max(3.2, 0.28 * air.s);
+    var g = ctx.createRadialGradient(air.x - r * 0.3, air.y - r * 0.3, r * 0.2, air.x, air.y, r);
+    g.addColorStop(0, "#ffe4a3");
+    g.addColorStop(1, "#d97b00");
+    ctx.beginPath();
+    ctx.arc(air.x, air.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(80,38,0,.75)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  };
+
+  Scene.prototype.drawLabels = function (labels) {
+    var ctx = this.ctx;
+    labels.sort(function (a, b) { return a.z - b.z; });
+    var placed = [];
+
+    for (var i = 0; i < labels.length; i++) {
+      var L = labels[i];
+      var fs = Math.max(9.5, Math.min(17, 0.68 * L.s));
+      var text = L.q.toFixed(1);
+      ctx.font = "700 " + fs.toFixed(1) + 'px "Microsoft YaHei", system-ui, sans-serif';
+      var tw = ctx.measureText(text).width;
+      var padX = fs * 0.42, bh = fs * 1.55, bw = tw + padX * 2;
+      var cx = L.x, cy = L.y - bh;
+
+      for (var guard = 0; guard < 12; guard++) {
+        var hit = false;
+        for (var k = 0; k < placed.length; k++) {
+          var r = placed[k];
+          if (Math.abs(cx - r.cx) < (bw + r.bw) / 2 + 2 &&
+              Math.abs(cy - r.cy) < (bh + r.bh) / 2 + 2) { hit = true; break; }
+        }
+        if (!hit) break;
+        cy -= bh + 3;
+      }
+      placed.push({ cx: cx, cy: cy, bw: bw, bh: bh });
+
+      var band = L.q < 35 ? "low" : L.q < 50 ? "mid" : L.q < 65 ? "good" : "high";
+      ctx.beginPath();
+      roundRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, bh * 0.32);
+      ctx.fillStyle = "rgba(8,12,18,.9)";
+      ctx.fill();
+      ctx.strokeStyle = BAND[band];
+      ctx.lineWidth = L.handler ? 2 : 1.2;
+      ctx.stroke();
+      ctx.fillStyle = BAND[band];
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy + 0.5);
+
+      ctx.beginPath();
+      ctx.moveTo(cx - 3.2, cy + bh / 2);
+      ctx.lineTo(cx + 3.2, cy + bh / 2);
+      ctx.lineTo(cx, cy + bh / 2 + 5);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(8,12,18,.9)";
+      ctx.fill();
+    }
+  };
+
+  Scene.prototype.drawPassLine = function (line) {
+    if (!line || !line.from || !line.to) return;
+    var ctx = this.ctx;
+    var p1 = this.p([line.from[0], line.from[1], 0.06]);
+    var p2 = this.p([line.to[0], line.to[1], 0.06]);
+    if (!p1 || !p2) return;
+
+    ctx.save();
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = "rgba(96,165,250,.9)";
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = "rgba(96,165,250,.55)";
+    ctx.shadowBlur = 7;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+
+    // Start/end points
+    ctx.fillStyle = "rgba(96,165,250,.95)";
+    ctx.beginPath();
+    ctx.arc(p1.x, p1.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p2.x, p2.y, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Arrow
+    var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+    var ah = 9;
+    ctx.fillStyle = "#60a5fa";
+    ctx.beginPath();
+    ctx.moveTo(p2.x, p2.y);
+    ctx.lineTo(p2.x - ah * Math.cos(ang - 0.45), p2.y - ah * Math.sin(ang - 0.45));
+    ctx.lineTo(p2.x - ah * Math.cos(ang + 0.45), p2.y - ah * Math.sin(ang + 0.45));
+    ctx.closePath();
+    ctx.fill();
+
+    // Pass distance label
+    var text = line.label || "Pass";
+    if (line.distance) text += " " + (+line.distance).toFixed(1) + " ft";
+    var mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+    ctx.font = '700 10px "Microsoft YaHei",system-ui,sans-serif';
+    var tw = ctx.measureText(text).width;
+    var bw = tw + 10, bh = 16;
+    ctx.fillStyle = "rgba(5,17,34,.92)";
+    ctx.strokeStyle = "rgba(96,165,250,.65)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    roundRect(ctx, mx - bw / 2, my - bh / 2, bw, bh, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#bfdbfe";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, mx, my + 0.5);
+    ctx.restore();
+  };
+
+  Scene.prototype.drawResultBadge = function (points) {
+    var ctx = this.ctx;
+    var rim = this.p([RIM_L.x, 0, 10]);
+    if (!rim || !(points > 0)) return;
+
+    var s = Math.max(0.72, Math.min(1.65, rim.s / 5.5));
+    var fs = Math.max(12, 16.5 * s);
+    var text = "+" + points;
+    ctx.font = "900 " + fs.toFixed(1) + 'px "Arial Black","Microsoft YaHei",system-ui,sans-serif';
+    var tw = ctx.measureText(text).width;
+    var px = 7 * s, py = 3.5 * s;
+    var bw = tw + px * 2, bh = fs + py * 2;
+    var x = Math.min(this.W - bw - 8, Math.max(8, rim.x + 19 * s));
+    var y = Math.min(this.H - bh - 8, Math.max(8, rim.y - 39 * s));
+
+    ctx.save();
+    // Thin leader line to the rim
+    ctx.beginPath();
+    ctx.moveTo(rim.x, rim.y - 2);
+    ctx.lineTo(x + bw * 0.32, y + bh);
+    ctx.strokeStyle = "rgba(34,197,94,.55)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Score capsule
+    ctx.shadowColor = "rgba(34,197,94,.8)";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = "rgba(4,17,34,.95)";
+    ctx.strokeStyle = "#22c55e";
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    roundRect(ctx, x, y, bw, bh, bh * 0.28);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = "#6ee7b7";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x + bw / 2, y + bh / 2 + 0.5);
+    ctx.restore();
+  };
+
+  Scene.prototype.render = function (frame, opts) {
+    var ctx = this.ctx;
+    opts = opts || {};
+    ctx.clearRect(0, 0, this.W, this.H);
+    this.drawCourt(opts.result);
+    if (opts.passLine) this.drawPassLine(opts.passLine);
+    if (!frame) return;
+
+    var list = [];
+    frame.def.forEach(function (p) { list.push({ p: p, side: "def", handler: false, shooter: false }); });
+    frame.atk.forEach(function (p) {
+      list.push({ p: p, side: "atk", handler: p.src === "on",
+                  shooter: !!(frame.released && p.id === frame.shooterId) });
+    });
+    var self = this;
+    list.forEach(function (it) {
+      var d = self.p([it.p.x, it.p.y, 0.15]);
+      it.depth = d ? d.z : 0;
+    });
+    list.sort(function (a, b) { return b.depth - a.depth; });
+
+    var labels = [];
+    list.forEach(function (it) {
+      var lab = self.drawPlayer(it.p, it.side, it.handler,
+                                it.side === "atk" && opts.labels !== false, it.shooter);
+      if (lab) labels.push(lab);
+    });
+    this.drawBall(frame.ball);
+    if (labels.length) this.drawLabels(labels);
+    if (opts.result && opts.result.made && opts.result.points) {
+      this.drawResultBadge(opts.result.points);
+    }
+  };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+  }
+
+  global.Scene3D = {
+    Scene: Scene, createCamera: createCamera, projectPoint: projectPoint,
+    RIM: RIM_L, RIM_L: RIM_L, RIM_R: RIM_R, COL: COL, BAND: BAND
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+/* Page logic: full-court 3D, period/possession navigation, head-up SQ only after crossing midcourt */
+(function () {
+  "use strict";
+
+  var $ = function (s) { return document.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+  var CFG = JSON.parse(document.getElementById("modelConfig").textContent);
+  var DEMO = []; /* tracking data excluded from the repository */
+  var REF = {};
+
+  Engine.init(CFG);
+  var scene = new Scene3D.Scene(document.getElementById("court3d"));
+
+  var TEAM = {
+    home: { label: "Home", short: "H" },
+    away: { label: "Away", short: "A" }
+  };
+  var SHOT_CN = {
+    jumper: "Jump shot", catchAndShoot: "Catch and shoot", dribblePullUp: "Dribble pull-up",
+    pullUp: "Pull-up", layup: "Layup", dunk: "Dunk", floater: "Floater",
+    postUp: "Post-up", stepBack: "Step-back", fadeaway: "Fadeaway",
+    drivingLayup: "Driving layup", alleyOop: "Alley-oop"
+  };
+
+  var state = {
+    clips: [], period: 1, clipIdx: 0, fi: 0,
+    playing: false, speed: 1, smooth: true, labels: true,
+    gameName: "GAME 114086", activeModel: "on", selectedHomeId: null
+  };
+  var lastTs = 0, acc = 0;
+
+  /* ============================================================
+     Feature display names and coefficient tables
+     ============================================================ */
+  var FEATURE_CN = {
+    player_season_zone_fg: "Player season zone FG%",
+    distance: "Shot distance",
+    n_def_5ft: "Defenders within 5 ft",
+    n_def_3ft: "Defenders within 3 ft",
+    n_def_10ft: "Defenders within 10 ft",
+    shooter_speed: "Shooter speed",
+    nearest_def_dist_tracking: "Nearest defender distance",
+    nearest_def_speed: "Nearest defender speed",
+    shotClock: "Shot clock",
+    def_in_restricted_4ft: "Defenders within 4 ft of rim",
+    def_in_paint_8ft: "Defenders within 8 ft of rim",
+    passer_pos_x: "Passer x",
+    passer_pos_y: "Passer y",
+    createdFromPaint: "Created from paint",
+    ball_z: "Ball height at release",
+    ball_speed: "Ball speed",
+    three: "Three-point shot",
+    contested: "Contested (<6 ft)",
+    contestLevel_ordinal: "Contest level (0–4)",
+    late_clock: "Shot clock ≤ 4 s",
+    catchAndShoot: "Catch and shoot",
+    dribblesBefore: "Dribbles before shot",
+    assistOpp: "Assist opportunity",
+    period: "Period"
+  };
+
+  function regionCn(r) { return (window.REGION_CN && window.REGION_CN[r]) || r || "—"; }
+  function regionOf(featureName) {
+    return featureName.slice(8).replace(/_/g, " ");
+  }
+  function featureLabel(name) {
+    if (name.indexOf("region__") === 0) return "Zone · " + regionCn(regionOf(name));
+    return FEATURE_CN[name] || name;
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtStat(v) {
+    if (v == null || !isFinite(v)) return "—";
+    var a = Math.abs(v);
+    if (a > 0 && a < 0.01) return v.toFixed(4);
+    if (a < 1) return v.toFixed(3);
+    return v.toFixed(2);
+  }
+  function fmtBeta(v) {
+    if (v == null || !isFinite(v)) return "—";
+    if (Math.abs(v) < 0.0005) return "0.000";
+    return (v > 0 ? "+" : "") + v.toFixed(3);
+  }
+  function betaClass(v) {
+    return v > 0.0005 ? "pos" : v < -0.0005 ? "neg" : "zero";
+  }
+
+  function renderFeatureTable() {
+    var isOn = state.activeModel === "on";
+    var M = isOn ? CFG.on : CFG.off;
+    var coefs = isOn ? M.coef : M.w;
+    var means = isOn ? M.mean : M.mu;
+    var scales = isOn ? M.scale : M.sd;
+    var intercept = M.intercept || 0;
+
+    var rows = M.feats.map(function (name, i) {
+      var b = coefs[i];
+      return "<tr>" +
+        '<td><div class="fname">' + esc(featureLabel(name)) + "</div>" +
+        '<div class="fraw" title="' + esc(name) + '">' + esc(name) + "</div></td>" +
+        '<td><span class="beta ' + betaClass(b) + '">' + fmtBeta(b) + "</span></td>" +
+        '<td class="mu">' + fmtStat(means[i]) + "</td>" +
+        '<td class="sd">' + fmtStat(scales[i]) + "</td></tr>";
+    }).join("");
+
+    var head = '<tr class="intercept">' +
+      '<td><div class="fname">Intercept b</div><div class="fraw">intercept</div></td>' +
+      '<td><span class="beta ' + betaClass(intercept) + '">' + fmtBeta(intercept) + "</span></td>" +
+      '<td class="mu">—</td><td class="sd">—</td></tr>';
+
+    $("#featBody").innerHTML = head + rows;
+    $("#modelNote").textContent = M.feats.length + " features · full";
+    $("#modelMeta").innerHTML = isOn
+      ? "<b>" + M.feats.length + "</b> features · standardized logistic · intercept <b>" +
+        intercept.toFixed(4) + "</b><br>z from standardized raw features, SQ = 100 × sigmoid(z)"
+      : "<b>" + M.feats.length + "</b> features · standardized logistic · intercept <b>" +
+        intercept.toFixed(4) + "</b><br>p = sigmoid(z), SQ = 100 × clamp(" +
+        (+CFG.off.a).toFixed(4) + "·p + " + (+CFG.off.b).toFixed(4) + ", 0, 1)";
+  }
+
+  /* ============================================================
+     Data and period/possession index
+     ============================================================ */
+  function periodName(p) { return p <= 4 ? "Quarter " + p : "OT" + (p - 4); }
+  function periodShort(p) { return p <= 4 ? "Q" + p : "OT" + (p - 4); }
+  function fmtClock(t) {
+    if (t == null || !isFinite(t)) return "--:--";
+    var m = Math.floor(t / 60), s = Math.floor(t % 60);
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function teamLabel(c) { return TEAM[c.attacking] ? TEAM[c.attacking].label : "Home"; }
+  function teamShort(c) { return TEAM[c.attacking] ? TEAM[c.attacking].short : "H"; }
+  function shotPoints(c) {
+    var s = c.shot || {};
+    if (s.points != null && isFinite(+s.points)) return Math.max(1, Math.round(+s.points));
+    var type = String(s.shotType || "") + " " + String(s.complexShotType || "");
+    if (/free/i.test(type)) return 1;
+    if (s.freeThrow === true) return 1;
+    if (s.three === true || /three/i.test(String(s.region || ""))) return 3;
+    if (s.distance != null && +s.distance >= 23.75) return 3;
+    return 2;
+  }
+  function activeClip() { return state.clips[state.clipIdx] || null; }
+  function clipsOfPeriod(p) {
+    return state.clips.filter(function (c) { return c.period === p; });
+  }
+  function eventIndex(c) {
+    if (c._eventIdx != null) return c._eventIdx;
+    var idx = c.frames.length - 1;
+    for (var i = 0; i < c.frames.length; i++) {
+      if (c.frames[i].f >= c.eventFrame) { idx = i; break; }
+    }
+    c._eventIdx = idx;
+    return idx;
+  }
+
+  function frameIndexByF(c, f) {
+    for (var i = 0; i < c.frames.length; i++) {
+      if (c.frames[i].f === f) return i;
+    }
+    for (var j = 0; j < c.frames.length; j++) {
+      if (c.frames[j].f >= f) return j;
+    }
+    return -1;
+  }
+  function shotAt(c) {
+    return c.frames[eventIndex(c)] || c.frames[c.frames.length - 1];
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function buildSmoothing(clip) {
+    var ids = {};
+    clip.frames.forEach(function (fr) { fr.atk.forEach(function (p) { ids[p.id] = 1; }); });
+    var out = {};
+    Object.keys(ids).forEach(function (id) {
+      var series = clip.frames.map(function (fr) {
+        var p = fr.atk.filter(function (x) { return x.id === id; })[0];
+        return p ? p.q : null;
+      });
+      out[id] = series.map(function (_, k) {
+        var vals = [];
+        for (var j = Math.max(0, k - 1); j <= Math.min(series.length - 1, k + 1); j++) {
+          if (series[j] != null) vals.push(series[j]);
+        }
+        if (!vals.length) return null;
+        vals.sort(function (a, b) { return a - b; });
+        return vals[(vals.length - 1) >> 1];
+      });
+    });
+    return out;
+  }
+
+  function qOf(p, clip) {
+    if (state.smooth && clip._smooth && clip._smooth[p.id]) {
+      var v = clip._smooth[p.id][state.fi];
+      if (v != null) return v;
+    }
+    return p.q;
+  }
+
+  /* ============================================================
+     Home player feature inspector
+     ============================================================ */
+  function inPaintPt(p) {
+    return Math.abs(p.y) <= 8.1 && Math.hypot(p.x - Engine.RIM_X, p.y) <= 15.2;
+  }
+
+  function nearestMate(p, mates) {
+    var best = null, bd = 1e9;
+    mates.forEach(function (m) {
+      if (m.id === p.id) return;
+      var d = Math.hypot(m.x - p.x, m.y - p.y);
+      if (d < bd) { bd = d; best = m; }
+    });
+    return best || p;
+  }
+
+  function featureFrameIndex(c) {
+    for (var j = state.fi; j >= 0; j--) {
+      var f = c.frames[j];
+      if (f.state === "live" && f.handler != null) return j;
+    }
+    return state.fi;
+  }
+
+  function modelZ(key, vec) {
+    var M = key === "on" ? CFG.on : CFG.off;
+    var coefs = key === "on" ? M.coef : M.w;
+    var means = key === "on" ? M.mean : M.mu;
+    var scales = key === "on" ? M.scale : M.sd;
+    var z = M.intercept || 0;
+    for (var i = 0; i < M.feats.length; i++) {
+      z += coefs[i] * (vec[i] - means[i]) / (scales[i] || 1);
+    }
+    return z;
+  }
+
+  function computePlayerFeature(c, fr, p) {
+    var homeIsAtk = c.attacking === "home";
+    var mates = homeIsAtk ? fr.atk : fr.def;
+    var opp = homeIsAtk ? fr.def : fr.atk;
+    var p2 = mates.filter(function (x) { return x.id === p.id; })[0] || p;
+    var isHandler = homeIsAtk && fr.handler != null && p2.id === fr.handler;
+    var ctxOff, ctxOn;
+
+    if (homeIsAtk) {
+      var h = fr.atk.filter(function (x) { return x.id === fr.handler; })[0] || p2;
+      ctxOff = {
+        clock: fr.clock, period: fr.period || c.period,
+        passerX: h.x, passerY: h.y, createdFromPaint: inPaintPt(h),
+        ballZ: fr.ballZ || 0, ballSpeed: fr.ballSpeed || 0
+      };
+      var prev = fr.prevHandler || h;
+      ctxOn = {
+        clock: fr.clock, period: fr.period || c.period,
+        passerX: prev.x, passerY: prev.y, createdFromPaint: inPaintPt(prev),
+        ballZ: fr.ballZ || 0, ballSpeed: fr.ballSpeed || 0
+      };
+    } else {
+      // Home on defense: treat home players as hypothetical catch receivers, nearest home teammate as the passer
+      var mate = nearestMate(p2, mates);
+      ctxOff = {
+        clock: fr.clock, period: fr.period || c.period,
+        passerX: mate.x, passerY: mate.y, createdFromPaint: inPaintPt(mate),
+        ballZ: fr.ballZ || 0, ballSpeed: fr.ballSpeed || 0
+      };
+      ctxOn = ctxOff;
+    }
+
+    var feat = Engine._features(p2, mates, opp, ctxOff);
+    var model, vec, score;
+    if (isHandler) {
+      model = "on";
+      vec = Engine._onVec(feat, p2, ctxOn);
+      score = Engine.onBallScore(vec);
+    } else {
+      model = "off";
+      vec = Engine._offVec(feat, ctxOff);
+      score = Engine.offBallScore(vec);
+    }
+    var z = modelZ(model, vec);
+    var praw = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, z))));
+
+    return {
+      p: p2, model: model, vec: vec, z: z, pRaw: praw, score: score,
+      hypothetical: !homeIsAtk
+    };
+  }
+
+  function fmtFeatureValue(name, v) {
+    if (v == null || !isFinite(v)) return "—";
+    if (name.indexOf("region__") === 0 ||
+        ["three", "contested", "late_clock", "catchAndShoot", "createdFromPaint", "assistOpp"]
+          .indexOf(name) >= 0) return String(Math.round(v));
+    if (name === "player_season_zone_fg") return v.toFixed(3);
+    if (name === "dribblesBefore" || name === "period") return String(Math.round(v));
+    if (name.indexOf("n_def") === 0 || name.indexOf("def_in") === 0) return String(Math.round(v));
+    return v.toFixed(1);
+  }
+
+  function fmtContrib(v) {
+    if (Math.abs(v) < 0.0005) return "0.000";
+    return (v > 0 ? "+" : "") + v.toFixed(3);
+  }
+
+  function contribClass(v) {
+    return v > 0.0005 ? "pos" : v < -0.0005 ? "neg" : "zero";
+  }
+
+  function renderHomePanel() {
+    var c = activeClip();
+    if (!c) return;
+    var fr = c.frames[state.fi];
+    var home = c.attacking === "home" ? fr.atk : fr.def;
+    if (!home.length) return;
+
+    var ids = home.map(function (p) { return p.id; });
+    if (state.selectedHomeId == null || ids.indexOf(state.selectedHomeId) < 0) {
+      state.selectedHomeId = home[0].id;
+    }
+    var sel = home.filter(function (p) { return p.id === state.selectedHomeId; })[0] || home[0];
+
+    $("#homePlayers").innerHTML = home.map(function (p) {
+      var role = c.attacking === "home" ? (p.id === fr.handler ? "On-ball" : "Off-ball") : "Defense";
+      var q = null;
+      if (c.attacking === "home") {
+        var ap = fr.atk.filter(function (x) { return x.id === p.id; })[0];
+        if (ap) q = qOf(ap, c);
+      }
+      return '<button class="pchip ' + (p.id === state.selectedHomeId ? "active" : "") +
+        '" data-pid="' + p.id + '" title="Player ID ' + p.id + '">' +
+        "<b>#" + esc(p.j) + "</b><span>" + role + "</span>" +
+        "<em>" + (q == null ? "—" : q.toFixed(1)) + "</em></button>";
+    }).join("");
+
+    var ffi = featureFrameIndex(c);
+    var ffr = c.frames[ffi] || fr;
+    var selFrame = (c.attacking === "home" ? ffr.atk : ffr.def)
+      .filter(function (p) { return p.id === state.selectedHomeId; })[0] || sel;
+    var info = computePlayerFeature(c, ffr, selFrame);
+
+    $("#pfJersey").textContent = "#" + sel.j;
+    $("#pfName").textContent = "Player " + sel.id;
+    $("#pfRole").textContent = c.attacking === "home"
+      ? (sel.id === fr.handler ? "On-ball handler · 36 features" : "Off-ball teammate · 28 features")
+      : "Home defense · role conversion";
+    $("#pfMeta").textContent = (info.model === "on" ? "On-ball model · 36" : "Off-ball model · 28") +
+      (info.hypothetical ? " · hypothetical" : "");
+
+    var actualQ = null;
+    if (c.attacking === "home") {
+      var ap = fr.atk.filter(function (p) { return p.id === state.selectedHomeId; })[0];
+      if (ap) actualQ = qOf(ap, c);
+    }
+    var shownQ = info.hypothetical ? info.score : (actualQ != null ? actualQ : info.score);
+    $("#pfScoreLabel").textContent = info.hypothetical ? "Hypothetical SQ" : "Current SQ";
+    $("#pfScore").textContent = shownQ.toFixed(1);
+    $("#pfZ").textContent = "z = " + info.z.toFixed(3) + " · p = " + info.pRaw.toFixed(3) +
+      (info.model === "off" ? " → calibrated " + info.score.toFixed(1) : "");
+
+    var M = info.model === "on" ? CFG.on : CFG.off;
+    var coefs = info.model === "on" ? M.coef : M.w;
+    var means = info.model === "on" ? M.mean : M.mu;
+    var scales = info.model === "on" ? M.scale : M.sd;
+    var rows = M.feats.map(function (name, i) {
+      var raw = info.vec[i];
+      var zz = (raw - means[i]) / (scales[i] || 1);
+      var contrib = coefs[i] * zz;
+      return "<tr>" +
+        '<td><div class="fname">' + esc(featureLabel(name)) + "</div>" +
+        '<div class="fraw" title="' + esc(name) + '">' + esc(name) + "</div></td>" +
+        '<td class="num">' + fmtFeatureValue(name, raw) + "</td>" +
+        '<td class="zval">' + zz.toFixed(2) + "</td>" +
+        '<td><span class="beta ' + betaClass(coefs[i]) + '">' + fmtBeta(coefs[i]) + "</span></td>" +
+        '<td><span class="contrib ' + contribClass(contrib) + '">' + fmtContrib(contrib) + "</span></td></tr>";
+    }).join("");
+    var intercept = M.intercept || 0;
+    rows += '<tr class="intercept">' +
+      '<td><div class="fname">Intercept b</div><div class="fraw">intercept</div></td>' +
+      '<td class="num">1</td><td class="zval">—</td>' +
+      '<td><span class="beta ' + betaClass(intercept) + '">' + fmtBeta(intercept) + "</span></td>" +
+      '<td><span class="contrib ' + contribClass(intercept) + '">' + fmtContrib(intercept) + "</span></td></tr>";
+
+    var wrap = $(".pfwrap");
+    var keepScroll = wrap ? wrap.scrollTop : 0;
+    $("#pfBody").innerHTML = rows;
+    if (wrap) wrap.scrollTop = keepScroll;
+
+    $("#pfNote").textContent = info.hypothetical
+      ? "Away possession; home is on defense. Roles are converted with the catch-and-shoot model, only to inspect home players' feature structure."
+      : "Values use the current frame; after release, the last live frame before the shot. Head-up SQ additionally gets 3-frame median smoothing.";
+  }
+
+  function pickShotField(shot, rec, aliases) {
+    for (var i = 0; i < aliases.length; i++) {
+      if (shot[aliases[i]] != null) return shot[aliases[i]];
+    }
+    for (var j = 0; j < aliases.length; j++) {
+      if (rec[aliases[j]] != null) return rec[aliases[j]];
+    }
+    return null;
+  }
+
+  function toBool(v) {
+    if (v === true || v === 1) return true;
+    if (v === false || v === 0) return false;
+    var s = String(v == null ? "" : v).toLowerCase().trim();
+    if (s === "1" || s === "true" || s === "made" || s === "make" || s === "in" ||
+        s === "yes" || s === "fgm") return true;
+    if (s === "0" || s === "false" || s === "miss" || s === "missed" || s === "out" ||
+        s === "no") return false;
+    return null;
+  }
+
+  /* Tolerate several new data shapes:
+     shot.outcome / shot.made / top-level made / result / points / shooterId / eventFrame, etc. */
+  function normalizeRecord(rec) {
+    if (!rec || !rec.frames || !rec.frames.length) return rec;
+    var src = rec.shot || {};
+    var shot = {};
+    Object.keys(src).forEach(function (k) { shot[k] = src[k]; });
+
+    var fields = {
+      id: ["shotId", "shot_id", "id"],
+      shooterId: ["shooterId", "shooter_id", "playerId", "player_id"],
+      offTeamId: ["offTeamId", "off_team_id", "offenseTeamId", "offense_team_id"],
+      defTeamId: ["defTeamId", "def_team_id", "defenseTeamId", "defense_team_id"],
+      period: ["period", "quarter"],
+      region: ["region", "shotRegion", "shot_region"],
+      distance: ["distance", "shotDistance", "shot_distance"],
+      shotType: ["shotType", "shot_type"],
+      complexShotType: ["complexShotType", "complex_shot_type"],
+      outcome: ["outcome", "made", "isMade", "is_made", "shotMade", "shot_made", "fgm", "result"],
+      three: ["three", "isThree", "is_three"],
+      points: ["points", "shotPoints", "shot_points", "scoreValue", "score_value", "value"],
+      freeThrow: ["freeThrow", "free_throw", "isFreeThrow", "is_free_throw"],
+      startFrame: ["startFrame", "start_frame", "shotFrame", "releaseFrame", "shot_frame", "release_frame"]
+    };
+
+    Object.keys(fields).forEach(function (key) {
+      if (shot[key] != null) return;
+      var v = pickShotField(shot, rec, fields[key]);
+      if (v != null) shot[key] = v;
+    });
+
+    if (shot.outcome != null) {
+      var made = toBool(shot.outcome);
+      if (made != null) shot.outcome = made;
+    }
+    if (shot.three != null) {
+      var three = toBool(shot.three);
+      if (three != null) shot.three = three;
+    }
+    if (shot.freeThrow != null) {
+      var ft = toBool(shot.freeThrow);
+      if (ft != null) shot.freeThrow = ft;
+    }
+    if (shot.points != null && isFinite(+shot.points)) shot.points = +shot.points;
+    if (shot.period != null && isFinite(+shot.period)) shot.period = +shot.period;
+    if (shot.distance != null && isFinite(+shot.distance)) shot.distance = +shot.distance;
+
+    var out = {};
+    Object.keys(rec).forEach(function (k) { out[k] = rec[k]; });
+    out.shot = shot;
+    if (!out.shotId) out.shotId = shot.id || rec.shotId || rec.id;
+    if (!out.fps) out.fps = rec.fps || shot.fps || 25;
+    if (!out.normalize) out.normalize = { rotate: 1 };
+
+    var ev = rec.eventFrame != null ? rec.eventFrame
+      : pickShotField(shot, rec, ["eventFrame", "shotFrame", "releaseFrame", "shot_frame", "release_frame", "startFrame"]);
+    if (ev != null && isFinite(+ev)) out.eventFrame = +ev;
+    if (out.eventFrame == null && shot.startFrame != null) out.eventFrame = shot.startFrame;
+
+    return out;
+  }
+
+  function loadDataset(records, name, silent) {
+    var built = [];
+    var withResult = 0;
+    (records || []).forEach(function (r, i) {
+      try {
+        var rec = normalizeRecord(r);
+        var c = Engine.buildClip(rec);
+        c._source = i;
+        if (c.shot && (c.shot.outcome === true || c.shot.outcome === false)) withResult++;
+        built.push(c);
+      } catch (e) {
+        console.warn("Skipped unparseable record", i, e);
+      }
+    });
+    if (!built.length) {
+      if (!silent) toast("No usable possessions parsed (need frames[] or homePlayers/awayPlayers/ball)", true);
+      return 0;
+    }
+
+    built.sort(function (a, b) {
+      var pa = a.period || 1, pb = b.period || 1;
+      if (pa !== pb) return pa - pb;
+      return (a.frames[0] ? a.frames[0].f : 0) - (b.frames[0] ? b.frames[0].f : 0);
+    });
+
+    var perPeriod = {};
+    built.forEach(function (c, idx) {
+      c.period = c.period || 1;
+      c.globalIndex = idx;
+      perPeriod[c.period] = (perPeriod[c.period] || 0) + 1;
+      c.periodPoss = perPeriod[c.period];
+      c.label = periodShort(c.period) + " · " + teamLabel(c) + " #" + c.periodPoss;
+      c._smooth = buildSmoothing(c);
+    });
+
+    state.clips = built;
+    state.period = built[0].period;
+    state.clipIdx = 0;
+    state.fi = 0;
+    state.selectedHomeId = null;
+    state.gameName = name || "Game data";
+    setPlaying(false);
+
+    $("#gameTag").textContent = state.gameName;
+    updateTeamTag();
+    renderPeriodTabs();
+    renderPossTabs();
+    updateAll();
+    if (!silent) {
+      var periods = Object.keys(perPeriod).sort(function (a, b) { return a - b; });
+      var msg = "Loaded " + built.length + " possessions · " + periods.length + " quarters · replaced current game";
+      if (withResult < built.length) {
+        msg += " · " + withResult + "/" + built.length + " have make/miss results";
+      }
+      toast(msg, withResult === 0);
+    }
+    return built.length;
+  }
+
+  function updateTeamTag() {
+    var homeId = 1328, awayId = 1326;
+    state.clips.forEach(function (c) {
+      var s = c.shot || {};
+      if (c.attacking === "home" && s.offTeamId) homeId = s.offTeamId;
+      if (c.attacking === "away" && s.offTeamId) awayId = s.offTeamId;
+      if (s.defTeamId) {
+        if (c.attacking === "home") awayId = s.defTeamId;
+        else homeId = s.defTeamId;
+      }
+    });
+    $("#teamTag").textContent = "Home " + homeId + " · Away " + awayId;
+  }
+
+  function renderPeriodTabs() {
+    var counts = {};
+    state.clips.forEach(function (c) { counts[c.period] = (counts[c.period] || 0) + 1; });
+    var maxP = Math.max.apply(null, [4].concat(Object.keys(counts).map(Number)));
+    var html = "";
+    for (var p = 1; p <= maxP; p++) {
+      var n = counts[p] || 0;
+      html += '<button class="period ' + (p === state.period ? "active" : "") + '" data-p="' + p + '"' +
+        (n ? "" : " disabled") + ">" + periodName(p) +
+        '<span class="cnt">' + n + "</span></button>";
+    }
+    $("#periodTabs").innerHTML = html;
+
+    var arr = clipsOfPeriod(state.period);
+    var home = arr.filter(function (c) { return c.attacking === "home"; }).length;
+    var away = arr.length - home;
+    $("#periodMeta").textContent = periodName(state.period) + " · " + arr.length +
+      " possessions · H " + home + " / A " + away;
+  }
+
+  function renderPossTabs() {
+    var arr = clipsOfPeriod(state.period);
+    $("#possTabs").innerHTML = arr.map(function (c) {
+      var s = c.shot || {};
+      var dot = s.outcome === true ? "made" : s.outcome === false ? "miss" : "unknown";
+      return '<button class="poss ' + c.attacking + (c.globalIndex === state.clipIdx ? " active" : "") +
+        '" data-g="' + c.globalIndex + '" title="' + esc(c.id) + " · " +
+        esc(periodShort(c.period) + " " + teamLabel(c) + " possession #" + c.periodPoss) + '">' +
+        '<span class="pt">' + teamShort(c) + "</span>" +
+        '<span class="pn">#' + c.periodPoss + "</span>" +
+        '<span class="pc">' + fmtClock(shotAt(c).t) + "</span>" +
+        '<i class="pd ' + dot + '"></i></button>';
+    }).join("");
+    requestAnimationFrame(function () {
+      var a = $("#possTabs .poss.active");
+      if (a && a.scrollIntoView) a.scrollIntoView({ block: "nearest", inline: "center" });
+    });
+  }
+
+  function syncPossActive() {
+    $$("#possTabs .poss").forEach(function (b) {
+      b.classList.toggle("active", parseInt(b.getAttribute("data-g"), 10) === state.clipIdx);
+    });
+  }
+
+  function toClip(g, fi, keepPlaying) {
+    var c = state.clips[g];
+    if (!c) return false;
+    var changedPeriod = c.period !== state.period;
+    state.clipIdx = g;
+    state.period = c.period;
+    state.fi = clamp(fi || 0, 0, c.frames.length - 1);
+    if (!keepPlaying) setPlaying(false);
+    if (changedPeriod) {
+      renderPeriodTabs();
+      renderPossTabs();
+    }
+    syncPossActive();
+    updateAll();
+    return true;
+  }
+
+  function selectPeriod(p) {
+    var arr = clipsOfPeriod(p);
+    if (!arr.length) return;
+    state.period = p;
+    setPlaying(false);
+    toClip(arr[0].globalIndex, 0, false);
+    renderPeriodTabs();
+    renderPossTabs();
+  }
+
+  function changePoss(delta) {
+    var next = clamp(state.clipIdx + delta, 0, state.clips.length - 1);
+    if (next === state.clipIdx) return;
+    setPlaying(false);
+    toClip(next, 0, false);
+  }
+
+  /* ============================================================
+     Rendering
+     ============================================================ */
+  function updateAll() {
+    renderScene();
+    updatePanel();
+    renderHomePanel();
+    syncTransport();
+    syncPossActive();
+  }
+
+  function renderScene() {
+    var c = activeClip();
+    if (!c) return;
+    var fr = c.frames[state.fi];
+    var s = c.shot || {};
+    var result = null;
+    if (fr.released && (s.outcome === true || s.outcome === false)) {
+      result = { made: s.outcome === true, points: shotPoints(c) };
+    }
+    var passLine = null;
+    if (c.passLine &&
+        (c.passLine.fromFrame == null || fr.f >= c.passLine.fromFrame) &&
+        (c.passLine.until == null || fr.f <= c.passLine.until)) {
+      passLine = c.passLine;
+    }
+    scene.render(fr, { labels: state.labels && fr.front, result: result, passLine: passLine });
+    updateGate(fr, c);
+  }
+
+  function updateGate(fr, c) {
+    var el = $("#gateHint"), txt = $("#gateText");
+    el.classList.remove("off");
+    if (!state.labels) {
+      el.classList.add("show", "off");
+      txt.textContent = "Head-up Shoot Quality off";
+    } else if (!fr.front) {
+      el.classList.add("show");
+      txt.textContent = teamLabel(c) + " backcourt · Shoot Quality after midcourt";
+    } else {
+      el.classList.remove("show");
+    }
+  }
+
+  function updatePanel() {
+    var c = activeClip();
+    if (!c) return;
+    var fr = c.frames[state.fi];
+    var s = c.shot || {};
+
+    $("#possTag").textContent = periodShort(c.period) + " · P" + c.periodPoss;
+    var badge = $("#teamBadge");
+    badge.textContent = teamLabel(c);
+    badge.className = "teambadge " + c.attacking;
+
+    var rawType = s.complexShotType || s.shotType || "—";
+    $("#shotType").textContent = SHOT_CN[rawType] || rawType;
+
+    var out = $("#outcome");
+    if (s.outcome === true) { out.textContent = "Made"; out.className = "outcome made"; }
+    else if (s.outcome === false) { out.textContent = "Miss"; out.className = "outcome miss"; }
+    else { out.textContent = "—"; out.className = "outcome"; }
+
+    $("#shotRegion").textContent = s.region ? regionCn(s.region) : regionCn((fr.atk[0] || {}).region);
+    $("#shotDist").textContent = s.distance != null ? (+s.distance).toFixed(1) + " ft" : "—";
+    $("#gameClock").textContent = fmtClock(fr.t);
+    $("#shotClockVal").textContent = fr.clock == null ? "--" : (+fr.clock).toFixed(1) + " s";
+
+    var st;
+    if (!fr.front) st = "Backcourt · waiting to cross midcourt";
+    else if (fr.released) {
+      st = s.outcome === true ? "Shot released · shooter green · net green"
+        : s.outcome === false ? "Shot released · shooter green · net red"
+          : "Shot released · shooter green";
+    }
+    else if (fr.state === "live") st = "Frontcourt on-ball · live computation";
+    else if (fr.state === "frozen") st = "Pass in flight · readout frozen";
+    else st = "After release · readout frozen";
+    $("#state").textContent = st;
+
+    var ls = $("#labelState");
+    if (!state.labels) { ls.textContent = "Labels · off"; ls.className = "gatelabel"; }
+    else if (!fr.front) { ls.textContent = "Labels · waiting for midcourt"; ls.className = "gatelabel wait"; }
+    else { ls.textContent = "Labels · on"; ls.className = "gatelabel on"; }
+
+    $("#frameIdx").textContent = "Frame " + (state.fi + 1) + " / " + c.frames.length;
+
+    var rows = fr.atk.slice().sort(function (a, b) {
+      if ((a.src === "on") !== (b.src === "on")) return a.src === "on" ? -1 : 1;
+      return (qOf(b, c) || 0) - (qOf(a, c) || 0);
+    });
+
+    $("#list").innerHTML = rows.map(function (p) {
+      var q = qOf(p, c);
+      var band = q == null ? "none" : q < 35 ? "low" : q < 50 ? "mid" : q < 65 ? "good" : "high";
+      var refTxt = "";
+      if (p.src === "on") {
+        var rk = c.id + "|" + fr.f + "|" + p.id;
+        if (REF[rk] != null) refTxt = "Ref " + REF[rk].toFixed(1);
+      }
+      return '<li class="' + (p.src === "on" ? "on" : "") + '">' +
+        '<span class="jn">#' + esc(p.j) + "</span>" +
+        '<span class="tag">' + (p.src === "on" ? "On-ball" : "Off-ball") + "</span>" +
+        '<span class="meta">' + regionCn(p.region) +
+        (p.dist != null ? " · " + p.dist + " ft" : "") +
+        (refTxt ? ' · <i class="ref">' + refTxt + "</i>" : "") + "</span>" +
+        '<span class="qv ' + band + '">' + (q == null ? "—" : q.toFixed(1)) + "</span>" +
+        '<i class="bar" style="width:' + (q == null ? 0 : Math.max(2, Math.min(100, q))) +
+        "%;background:" + Scene3D.BAND[band === "none" ? "low" : band] + '"></i></li>';
+    }).join("");
+  }
+
+  function syncTransport() {
+    var c = activeClip();
+    if (!c) return;
+    var fr = c.frames[state.fi];
+    var n = c.frames.length;
+    var tl = $("#timeline");
+    tl.max = Math.max(0, n - 1);
+    tl.value = state.fi;
+    var pct = n <= 1 ? 0 : state.fi / (n - 1) * 100;
+    tl.style.setProperty("--p", pct.toFixed(3) + "%");
+
+    var ei = eventIndex(c);
+    var shotPct = n <= 1 ? 0 : ei / (n - 1) * 100;
+    var evFr = c.frames[ei] || fr;
+    var mark = $("#shotMark");
+    mark.style.left = shotPct.toFixed(3) + "%";
+    mark.style.display = "block";
+    var shotLabel = $("#shotLabel");
+    shotLabel.textContent = "Shot · " + fmtClock(evFr.t);
+    shotLabel.title = "Jump to shot frame (frame " + (ei + 1) + ")";
+    shotLabel.style.transform = shotPct > 92 ? "translateX(-100%)"
+      : shotPct < 8 ? "translateX(0)" : "translateX(-50%)";
+
+    var snap = $("#snapMark");
+    if (c.snapshotFrame != null) {
+      var si = frameIndexByF(c, c.snapshotFrame);
+      if (si >= 0) {
+        var snapPct = n <= 1 ? 0 : si / (n - 1) * 100;
+        snap.style.left = snapPct.toFixed(3) + "%";
+        snap.style.display = "block";
+        var sl = $("#snapLabel");
+        sl.textContent = c.snapshotLabel || "Pre-catch";
+        sl.style.transform = snapPct > 92 ? "translateX(-100%)"
+          : snapPct < 8 ? "translateX(0)" : "translateX(-50%)";
+      } else {
+        snap.style.display = "none";
+      }
+    } else {
+      snap.style.display = "none";
+    }
+
+    $("#possLabel").textContent = periodShort(c.period) + " · " + teamLabel(c) +
+      " possession #" + c.periodPoss;
+    $("#frameReadout").textContent = "Frame " + (state.fi + 1) + " / " + n + " · " + fmtClock(fr.t);
+    $("#clockMeta").textContent = "Game " + fmtClock(fr.t) + " · Clock " +
+      (fr.clock == null ? "--" : (+fr.clock).toFixed(1) + "s");
+
+    var play = $("#play");
+    play.textContent = state.playing ? "Pause" : "Play";
+    play.classList.toggle("on", state.playing);
+  }
+
+  /* ============================================================
+     Playback
+     ============================================================ */
+  function setPlaying(v) {
+    state.playing = v;
+    var play = $("#play");
+    if (play) {
+      play.textContent = v ? "Pause" : "Play";
+      play.classList.toggle("on", v);
+    }
+    if (!v) { lastTs = 0; acc = 0; }
+  }
+
+  function advance() {
+    var c = activeClip();
+    if (!c) return false;
+    if (state.fi < c.frames.length - 1) {
+      state.fi++;
+      updateAll();
+      return true;
+    }
+    var next = state.clips[state.clipIdx + 1];
+    if (next) {
+      toClip(next.globalIndex, 0, true);
+      return true;
+    }
+    return false;
+  }
+
+  function loop(ts) {
+    if (state.playing) {
+      var c = activeClip();
+      if (!c) { setPlaying(false); }
+      else {
+        if (!lastTs) lastTs = ts;
+        var dt = Math.min(220, ts - lastTs);
+        lastTs = ts;
+        acc += dt;
+        var step = 1000 / (c.fps || 25) / state.speed;
+        var guard = 0;
+        while (acc >= step && guard++ < 8) {
+          acc -= step;
+          if (!advance()) { setPlaying(false); break; }
+        }
+      }
+    } else {
+      lastTs = 0; acc = 0;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function stepFrame(dir) {
+    setPlaying(false);
+    var c = activeClip();
+    if (!c) return;
+    var nf = state.fi + dir;
+    if (nf < 0) {
+      var prev = state.clips[state.clipIdx - 1];
+      if (prev) toClip(prev.globalIndex, prev.frames.length - 1, false);
+    } else if (nf >= c.frames.length) {
+      var next = state.clips[state.clipIdx + 1];
+      if (next) toClip(next.globalIndex, 0, false);
+    } else {
+      state.fi = nf;
+      updateAll();
+    }
+  }
+
+  /* ============================================================
+     File loading
+     ============================================================ */
+  function parseRecords(text) {
+    var recs = [];
+    var trimmed = String(text || "").replace(/^\uFEFF/, "").trim();
+    if (!trimmed) return [];
+    if (trimmed[0] === "[" || trimmed[0] === "{") {
+      try {
+        var j = JSON.parse(trimmed);
+        recs = Array.isArray(j) ? j : [j];
+      } catch (e) { recs = []; }
+    }
+    if (!recs.length) {
+      trimmed.split(/\r?\n/).forEach(function (line) {
+        line = line.trim();
+        if (!line) return;
+        try { recs.push(JSON.parse(line)); } catch (e) { }
+      });
+    }
+
+    var out = [], stream = [];
+    recs.forEach(function (r) {
+      if (r && r.frames && r.frames.length) out.push(r);
+      else if (r && r.homePlayers) stream.push(r);
+    });
+
+    if (stream.length) {
+      // Pure frame stream: split into possessions by period
+      var groups = {};
+      stream.forEach(function (fr) {
+        var p = fr.period || 1;
+        (groups[p] = groups[p] || []).push(fr);
+      });
+      Object.keys(groups).forEach(function (p) {
+        var frames = groups[p].sort(function (a, b) { return a.frameIdx - b.frameIdx; });
+        out.push({
+          shotId: "stream-period-" + p, fps: 25,
+          eventFrame: frames[frames.length - 1].frameIdx,
+          normalize: { rotate: 1 },
+          shot: { id: "stream-period-" + p, period: +p },
+          frames: frames
+        });
+      });
+    }
+    return out;
+  }
+
+  function readFile(file) {
+    if (!file) return;
+    var name = file.name.replace(/\.[^.]+$/, "");
+    var rd = new FileReader();
+    rd.onload = function () {
+      var recs = parseRecords(String(rd.result));
+      if (!recs.length) { toast("No game data parsed", true); return; }
+      loadDataset(recs, name, false);
+    };
+    rd.onerror = function () { toast("File read failed", true); };
+    rd.readAsText(file);
+  }
+
+  var toastTimer = null;
+  function toast(msg, bad) {
+    var el = $("#toast");
+    el.textContent = msg;
+    el.className = "toast show" + (bad ? " bad" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.className = "toast"; }, 3800);
+  }
+
+  /* ============================================================
+     Event bindings
+     ============================================================ */
+  function bind() {
+    $("#play").addEventListener("click", function () { setPlaying(!state.playing); });
+    $("#prev").addEventListener("click", function () { stepFrame(-1); });
+    $("#next").addEventListener("click", function () { stepFrame(1); });
+
+    $("#timeline").addEventListener("input", function (e) {
+      setPlaying(false);
+      var c = activeClip();
+      if (!c) return;
+      state.fi = clamp(parseInt(e.target.value, 10) || 0, 0, c.frames.length - 1);
+      updateAll();
+    });
+
+    $("#shotLabel").addEventListener("click", function () {
+      var c = activeClip();
+      if (!c) return;
+      setPlaying(false);
+      state.fi = eventIndex(c);
+      updateAll();
+    });
+
+    $("#periodTabs").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-p]") : null;
+      if (!b || b.disabled) return;
+      selectPeriod(parseInt(b.getAttribute("data-p"), 10));
+    });
+
+    $("#possTabs").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-g]") : null;
+      if (!b) return;
+      setPlaying(false);
+      toClip(parseInt(b.getAttribute("data-g"), 10), 0, false);
+    });
+
+    $("#homePlayers").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-pid]") : null;
+      if (!b) return;
+      setPlaying(false);
+      state.selectedHomeId = parseInt(b.getAttribute("data-pid"), 10);
+      renderHomePanel();
+      var pw = $(".pfwrap");
+      if (pw) pw.scrollTop = 0;
+    });
+
+    $("#modelTabs").addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-model]") : null;
+      if (!b) return;
+      state.activeModel = b.getAttribute("data-model");
+      $$("#modelTabs .modeltab").forEach(function (x) {
+        x.classList.toggle("active", x === b);
+      });
+      renderFeatureTable();
+    });
+
+    $$(".cam").forEach(function (b) {
+      b.addEventListener("click", function () {
+        scene.setPreset(b.getAttribute("data-cam"));
+        $$(".cam").forEach(function (x) { x.classList.toggle("active", x === b); });
+        renderScene();
+      });
+    });
+
+    $$(".spd").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.speed = parseFloat(b.getAttribute("data-s"));
+        $$(".spd").forEach(function (x) { x.classList.toggle("active", x === b); });
+      });
+    });
+
+    $("#optLabels").addEventListener("change", function (e) {
+      state.labels = e.target.checked;
+      renderScene();
+      updatePanel();
+    });
+    $("#optSmooth").addEventListener("change", function (e) {
+      state.smooth = e.target.checked;
+      updateAll();
+    });
+
+    document.addEventListener("keydown", function (e) {
+      var tag = (e.target && e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.code === "Space") { e.preventDefault(); setPlaying(!state.playing); }
+      else if (e.code === "ArrowLeft") { e.preventDefault(); stepFrame(-1); }
+      else if (e.code === "ArrowRight") { e.preventDefault(); stepFrame(1); }
+      else if (e.key === "[") { e.preventDefault(); changePoss(-1); }
+      else if (e.key === "]") { e.preventDefault(); changePoss(1); }
+      else if (/^[1-4]$/.test(e.key)) {
+        var p = parseInt(e.key, 10);
+        if (clipsOfPeriod(p).length) { e.preventDefault(); selectPeriod(p); }
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      scene.resize();
+      renderScene();
+    });
+
+    var drag = null;
+    var cv = document.getElementById("court3d");
+    cv.addEventListener("pointerdown", function (e) {
+      drag = { x: e.clientX, y: e.clientY };
+      if (cv.setPointerCapture) cv.setPointerCapture(e.pointerId);
+      cv.classList.add("grabbing");
+    });
+    cv.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      scene.orbit((e.clientX - drag.x) * 0.007, (e.clientY - drag.y) * 0.005);
+      drag = { x: e.clientX, y: e.clientY };
+      renderScene();
+    });
+    window.addEventListener("pointerup", function () {
+      drag = null; cv.classList.remove("grabbing");
+    });
+    cv.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      scene.zoom(1 + Math.max(-0.25, Math.min(0.25, e.deltaY * 0.0012)));
+      renderScene();
+    }, { passive: false });
+
+    $("#pick").addEventListener("click", function () { $("#file").click(); });
+    $("#file").addEventListener("change", function (e) {
+      readFile(e.target.files[0]);
+      e.target.value = "";
+    });
+
+    var dz = $("#drop");
+    window.addEventListener("dragover", function (e) { e.preventDefault(); dz.classList.add("show"); });
+    window.addEventListener("dragleave", function (e) { if (!e.relatedTarget) dz.classList.remove("show"); });
+    window.addEventListener("drop", function (e) {
+      e.preventDefault();
+      dz.classList.remove("show");
+      readFile(e.dataTransfer.files[0]);
+    });
+  }
+
+  /* ============================================================
+     Startup
+     ============================================================ */
+  scene.resize();
+  renderFeatureTable();
+  bind();
+  loadDataset(DEMO, "", true);
+  setPlaying(false);
+  requestAnimationFrame(loop);
+
+  window.FBQ = {
+    parse: parseRecords, clips: function () { return state.clips; },
+    state: state, scene: scene, goTo: toClip, selectPeriod: selectPeriod, load: loadDataset
+  };
+})();
+
+</script>
+</body>
+</html>
